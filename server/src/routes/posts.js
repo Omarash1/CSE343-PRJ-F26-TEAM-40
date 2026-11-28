@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Post = require("../models/Post");
+const SavedPost = require("../models/SavedPost");
 const { requireAuth } = require("../middleware/auth");
 const { hotScore } = require("../utils/hot");
 const { encodeCursor, decodeCursor } = require("../utils/cursor");
@@ -133,6 +134,53 @@ router.get("/", async (req, res) => {
 
 /**
  * @openapi
+ * /posts/saved:
+ *   get:
+ *     summary: List my saved posts (newest saved first), loaded in pages
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     parameters:
+ *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous page }
+ *       - { in: query, name: limit, schema: { type: integer, default: 25, maximum: 100 } }
+ *     responses:
+ *       200: { description: "{ items, nextCursor }" }
+ *       401: { description: Not logged in }
+ */
+// This route must come BEFORE router.get("/:id"), otherwise Express would
+// think "saved" is a post id and send it to the "get one post" route.
+router.get("/saved", requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.user.id)) return res.status(401).json({ message: "Invalid user" });
+  const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
+
+  const filter = { user: req.user.id };
+  if (req.query.cursor) {
+    const c = decodeCursor(req.query.cursor);
+    if (!c || !mongoose.isValidObjectId(c.id)) return res.status(400).json({ message: "Invalid cursor" });
+    const savedAt = new Date(c.v);
+    filter.$or = [
+      { createdAt: { $lt: savedAt } },
+      { createdAt: savedAt, _id: { $lt: new mongoose.Types.ObjectId(c.id) } },
+    ];
+  }
+
+  const saved = await SavedPost.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit + 1)
+    .populate("post"); // replace the post id with the full post
+
+  const hasMore = saved.length > limit;
+  const page = hasMore ? saved.slice(0, limit) : saved;
+  const last = page[page.length - 1];
+  const nextCursor = hasMore ? encodeCursor(last.createdAt, last._id) : null;
+
+  // Skip saved posts that were removed by a moderator or no longer exist
+  const items = page.map((s) => s.post).filter((p) => p && !p.isRemoved);
+
+  res.json({ items, nextCursor });
+});
+
+/**
+ * @openapi
  * /posts/{id}:
  *   get:
  *     summary: Get one post
@@ -233,6 +281,56 @@ router.delete("/:id", requireAuth, async (req, res) => {
   await post.save();
 
   res.json({ message: "Post deleted" });
+});
+
+/**
+ * @openapi
+ * /posts/{id}/save:
+ *   post:
+ *     summary: Save a post
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string } }
+ *     responses:
+ *       201: { description: Saved }
+ *       200: { description: Was already saved }
+ *       401: { description: Not logged in }
+ *       404: { description: Post not found }
+ */
+router.post("/:id/save", requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.user.id)) return res.status(401).json({ message: "Invalid user" });
+  const post = await findVisiblePost(req.params.id);
+  if (!post) return res.status(404).json({ message: "Post not found" });
+
+  try {
+    await SavedPost.create({ user: req.user.id, post: post._id });
+    res.status(201).json({ saved: true });
+  } catch (err) {
+    // 11000 = MongoDB "duplicate key": the unique index says it's already saved
+    if (err.code === 11000) return res.status(200).json({ saved: true });
+    throw err;
+  }
+});
+
+/**
+ * @openapi
+ * /posts/{id}/save:
+ *   delete:
+ *     summary: Unsave a post
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string } }
+ *     responses:
+ *       200: { description: Unsaved (or was not saved) }
+ *       401: { description: Not logged in }
+ *       404: { description: Invalid post id }
+ */
+router.delete("/:id/save", requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Post not found" });
+  await SavedPost.deleteOne({ user: req.user.id, post: req.params.id });
+  res.json({ saved: false });
 });
 
 // Finds a post that still exists and wasn't deleted or removed, or returns null
