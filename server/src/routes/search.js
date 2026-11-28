@@ -10,9 +10,9 @@ const communities = [
 ];
 
 const users = [
-  { id: 1, username: "sara", bio: "Cat mom and coffee addict" },
+  { id: 1, username: "shahd", bio: "Cat mom and coffee addict" },
   { id: 2, username: "omar", bio: "Learning programming one bug at a time" },
-  { id: 3, username: "catfan99", bio: "Posting cat pictures daily" },
+  { id: 3, username: "logy", bio: "Posting cat pictures daily" },
 ];
 
 const searchable = [
@@ -20,10 +20,10 @@ const searchable = [
   ...users.map((u) => ({ id: u.id, type: "user", name: u.username, title: "u/" + u.username, content: u.bio })),
 ];
 
-// GET /api/search?q=cat&type=user&page=1&limit=10
+
 router.get("/", (req, res) => {
   const q = (req.query.q || "").trim().toLowerCase();
-  const type = req.query.type; // "community" | "user" | undefined (both)
+  const type = req.query.type;
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
 
