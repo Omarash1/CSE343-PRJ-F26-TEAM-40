@@ -152,6 +152,97 @@ router.get("/:id", async (req, res) => {
   res.json(post);
 });
 
+/**
+ * @openapi
+ * /posts/{id}:
+ *   patch:
+ *     summary: Edit your own post (only the body of a text post, like Reddit)
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [body]
+ *             properties:
+ *               body: { type: string }
+ *     responses:
+ *       200: { description: The edited post }
+ *       400: { description: Invalid input or not a text post }
+ *       401: { description: Not logged in }
+ *       403: { description: Not your post }
+ *       404: { description: Post not found }
+ */
+router.patch("/:id", requireAuth, async (req, res) => {
+  const post = await findVisiblePost(req.params.id);
+  if (!post) return res.status(404).json({ message: "Post not found" });
+
+  // Only the author can edit. Checked on the server, because hiding the
+  // Edit button in React does not stop someone sending this request directly.
+  if (!post.author.equals(req.user.id)) {
+    return res.status(403).json({ message: "You can only edit your own posts" });
+  }
+
+  // Like Reddit: the title can't change, and only text posts have a body to edit
+  if (post.type !== "text") return res.status(400).json({ message: "Only text posts can be edited" });
+
+  const { body } = req.body || {};
+  if (typeof body !== "string") return res.status(400).json({ message: "Body is required" });
+  if (body.length > 40000) return res.status(400).json({ message: "Body is too long" });
+
+  post.body = body;
+  post.editedAt = new Date(); // the page shows "(edited)"
+  await post.save();
+
+  res.json(post);
+});
+
+/**
+ * @openapi
+ * /posts/{id}:
+ *   delete:
+ *     summary: Delete your own post (soft delete, it shows as "[deleted]")
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string } }
+ *     responses:
+ *       200: { description: Post deleted }
+ *       401: { description: Not logged in }
+ *       403: { description: Not your post }
+ *       404: { description: Post not found }
+ */
+router.delete("/:id", requireAuth, async (req, res) => {
+  const post = await findVisiblePost(req.params.id);
+  if (!post) return res.status(404).json({ message: "Post not found" });
+
+  if (!post.author.equals(req.user.id)) {
+    return res.status(403).json({ message: "You can only delete your own posts" });
+  }
+
+  // Soft delete: we keep the post document so its comments (Member 3) still
+  // have a post to belong to. We only hide its content and mark it deleted.
+  post.isDeleted = true;
+  post.body = "";
+  post.imageUrl = undefined;
+  post.linkUrl = undefined;
+  await post.save();
+
+  res.json({ message: "Post deleted" });
+});
+
+// Finds a post that still exists and wasn't deleted or removed, or returns null
+async function findVisiblePost(id) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const post = await Post.findById(id);
+  if (!post || post.isDeleted || post.isRemoved) return null;
+  return post;
+}
+
 function isHttpUrl(value) {
   try {
     const url = new URL(value);
