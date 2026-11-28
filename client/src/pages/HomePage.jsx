@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import Comment from "../components/Comment.jsx";
+import mockComments  from "../mockComments.js";
 
 // Placeholder home page. It only checks that the frontend can reach the backend.
 // Member 2 replaces this with the real feed.
@@ -23,6 +25,10 @@ function HomePage() {
         </p>
       )}
       {!health && !error && <p className="muted">Loading...</p>}
+      <h2>Comments</h2>
+      {mockComments.map((comment) => (
+        <Comment key={comment.id} comment={comment} />
+      ))}
     </div>
   );
 }
