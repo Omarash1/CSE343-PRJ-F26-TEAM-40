@@ -37,7 +37,7 @@ export async function register(req, res) {
       password: hashedPassword,
     });
 
-       await startSession(res, user._id.toString());
+    await startSession(res, user._id.toString());
 
     res.status(201).json({ user: toPublicUser(user) });
   } catch (err) {
@@ -79,7 +79,7 @@ export async function login(req, res) {
       return res.status(401).json({ message: "Invalid email/username or password" });
     }
 
-      await startSession(res, user._id.toString());
+    await startSession(res, user._id.toString());
 
     res.json({ user: toPublicUser(user) });
   } catch (err) {
