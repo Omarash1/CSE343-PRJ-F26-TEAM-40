@@ -13,13 +13,20 @@ function HomePage() {
   const [health, setHealth] = useState(null);
   const [error, setError] = useState("");
   const [comments, setComments] = useState(mockComments);
+  const [newCommentText, setNewCommentText] = useState("");
   
-  useEffect(() => {
+  useEffect(() => {               //ai
     api("/health")
     .then((data) => setHealth(data))
     .catch((err) => setError(err.message));
   }, []);
   
+  function handleNewComment() {
+    if (newCommentText.trim() === "") return;
+    const newComment = { id: Date.now(), author: "you", body: newCommentText, replies: [] };
+    setComments([newComment, ...comments]);
+    setNewCommentText("");
+  }
   
   function handleReply(parentId, text) {
     const newReply = { id: Date.now(), author: "you", body: text, replies: [] };
@@ -39,7 +46,7 @@ function HomePage() {
   return (
     <div className="card">
       <h1>Home feed</h1>
-      {error && <p className="error">Backend not reachable: {error}</p>}
+      {error && <p className="error">Backend not reachable: {error}</p>}   
       {health && (
         <p className="muted">
           Server: {health.status} · Database: {health.db}
@@ -47,6 +54,12 @@ function HomePage() {
       )}
       {!health && !error && <p className="muted">Loading...</p>}
       <h2>Comments</h2>
+      <textarea
+        value={newCommentText}
+        onChange={(e) => setNewCommentText(e.target.value)}
+        placeholder="Write a new comment..."
+      ></textarea>
+      <button onClick={handleNewComment}>Post Comment</button>
       {comments.map((comment) => (
         <Comment key={comment.id} comment={comment} onReply={handleReply} />
       ))}
