@@ -1,0 +1,104 @@
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
+import { setAuthCookies, hashToken } from "../utils/tokens.js";
+
+const SALT_ROUNDS = 10;
+
+function toPublicUser(user) {
+  return {
+    id: user._id,
+    username: user.username,
+    email: user.email,
+  };
+}
+
+async function startSession(res, userId) {
+  const refreshToken = setAuthCookies(res, userId);
+  await User.findByIdAndUpdate(userId, { refreshToken: hashToken(refreshToken) });
+}
+
+export async function register(req, res) {
+  try {
+    const { username, email, password } = req.body;
+
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: "Username, email and password are required" });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+    const user = await User.create({
+      username,
+      email,
+      password: hashedPassword,
+    });
+
+       await startSession(res, user._id.toString());
+
+    res.status(201).json({ user: toPublicUser(user) });
+  } catch (err) {
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern)[0];
+      return res.status(409).json({ message: `That ${field} is already taken` });
+    }
+
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: err.message });
+    }
+
+    console.error("Register error:", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+export async function login(req, res) {
+  try {
+    const { emailOrUsername, password } = req.body;
+
+    if (!emailOrUsername || !password) {
+      return res.status(400).json({ message: "Email/username and password are required" });
+    }
+
+    const value = emailOrUsername.trim();
+
+    const user = await User.findOne({
+      $or: [{ email: value.toLowerCase() }, { username: value }],
+    }).select("+password");
+
+    if (!user || !user.password) {
+      return res.status(401).json({ message: "Invalid email/username or password" });
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.password);
+
+    if (!passwordMatches) {
+      return res.status(401).json({ message: "Invalid email/username or password" });
+    }
+
+      await startSession(res, user._id.toString());
+
+    res.json({ user: toPublicUser(user) });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+export async function getMe(req, res) {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ user: toPublicUser(user) });
+  } catch (err) {
+    console.error("GetMe error:", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
