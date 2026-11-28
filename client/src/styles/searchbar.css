@@ -15,6 +15,12 @@
   border-color: #ff4500;
   box-shadow: 0 0 0 3px rgba(255, 69, 0, 0.18);
 }
+.search-bar__icon {
+  flex-shrink: 0;
+  color: #818384;
+  transition: color 0.15s;
+}
+.search-bar:focus-within .search-bar__icon { color: #d7dadc; }
 .search-bar input {
   flex: 1;
   min-width: 0;

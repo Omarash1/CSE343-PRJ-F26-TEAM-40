@@ -29,7 +29,10 @@ export default function SearchBar() {
 
   return (
     <form className="search-bar" onSubmit={handleSubmit} role="search">
-      <span className="search-bar__icon">🔍</span>
+      <svg className="search-bar__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <line x1="15.5" y1="15.5" x2="20" y2="20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>       
       <input
         ref={inputRef}
         type="text"
@@ -43,3 +46,11 @@ export default function SearchBar() {
     </form>
   );
 }
+
+
+
+
+
+
+
+//svg ai
