@@ -15,6 +15,8 @@ const options = {
     components: {
       securitySchemes: {
         fakeUser: { type: "apiKey", in: "header", name: "x-user-id" },
+        // Real login: the access token is sent automatically in an httpOnly cookie
+        cookieAuth: { type: "apiKey", in: "cookie", name: "accessToken" },
       },
     },
   },

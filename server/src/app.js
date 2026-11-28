@@ -1,22 +1,25 @@
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./docs/swagger");
 
 const healthRoutes = require("./routes/health");
+const authRoutes = require("./routes/auth");
 
 const app = express();
 
 // Middleware: runs before every route
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
 
 // API docs (Swagger)
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes: each member mounts their own router here
 app.use("/api/health", healthRoutes);
-// app.use("/api/auth", authRoutes);               // Member 1
+app.use("/api/auth", authRoutes);                  // Member 1
 // app.use("/api/posts", postRoutes);              // Member 2
 // app.use("/api/comments", commentRoutes);        // Member 3
 // app.use("/api/communities", communityRoutes);   // Member 4
