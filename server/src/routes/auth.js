@@ -1,5 +1,5 @@
 const express = require("express");
-const { register, login, getMe } = require("../controllers/authController");
+const { register, login, getMe, logout, refresh } = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
@@ -63,5 +63,29 @@ router.post("/login", login);
  *       401: { description: Not logged in, or token invalid/expired }
  */
 router.get("/me", requireAuth, getMe);
+
+/**
+ * @openapi
+ * /auth/refresh:
+ *   post:
+ *     summary: Get new tokens using the refresh token cookie
+ *     tags: [Auth]
+ *     responses:
+ *       200: { description: New cookies set }
+ *       401: { description: Missing, invalid, expired or already-used refresh token }
+ */
+
+/**
+ * @openapi
+ * /auth/logout:
+ *   post:
+ *     summary: Log out (revokes the refresh token and clears the cookies)
+ *     tags: [Auth]
+ *     responses:
+ *       200: { description: Logged out }
+ */
+
+router.post("/logout", logout);
+router.post("/refresh", refresh);
 
 module.exports = router;

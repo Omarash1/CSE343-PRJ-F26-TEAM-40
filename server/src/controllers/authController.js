@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const { setAuthCookies, hashToken } = require("../utils/tokens");
+const jwt = require("jsonwebtoken");
 
 const SALT_ROUNDS = 10;
 
@@ -103,4 +104,49 @@ async function getMe(req, res) {
   }
 }
 
-module.exports = { register, login, getMe };
+async function logout(req, res) {
+  try {
+    const token = req.cookies.refreshToken;
+
+    if (token) {
+      await User.updateOne({ refreshToken: hashToken(token) }, { refreshToken: null });
+    }
+
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken", { path: "/api/auth" });
+
+    res.json({ message: "Logged out" });
+  } catch (err) {
+    console.error("Logout error:", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+async function refresh(req,res)
+{
+  const token =req.cookies.refreshToken;
+
+  if(!token){
+    return res.status(401).json({ message: "No refresh token"});
+  }
+
+  try {
+    const data = jwt.verify(token,process.env.JWT_REFRESH_SECRET);
+    const user = await
+    User.findById(data.userId).select("+refreshToken");
+
+    if(!user || user.refreshToken !== hashToken(token)){
+      return res.status(401).json({
+        message: "Refresh token is no longer valid"
+      });
+    }
+
+    await startSession(res,user._id.toString());
+    res.json({user: toPublicUser(user)});
+  } catch (err) {
+    return res.status(401).json({ message:
+      "Invalid or expired refresh token"
+    });
+  }
+}
+module.exports = { register, login, getMe, logout, refresh };
