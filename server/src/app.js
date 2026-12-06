@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./docs/swagger");
 
@@ -11,6 +12,9 @@ const app = express();
 // Middleware: runs before every route
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
+
+// Uploaded images (post images), e.g. /api/uploads/posts/123-abc.png
+app.use("/api/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // API docs (Swagger)
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));

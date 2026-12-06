@@ -1,5 +1,8 @@
 const mongoose = require("mongoose");
 
+// Use public DNS servers: some home routers can't answer MongoDB Atlas "+srv" lookups
+require("dns").setServers(["8.8.8.8", "1.1.1.1"]);
+
 async function connectDB() {
   const uri = process.env.MONGO_URI;
 

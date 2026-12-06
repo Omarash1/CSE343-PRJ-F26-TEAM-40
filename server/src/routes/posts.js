@@ -1,7 +1,12 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
 const Post = require("../models/Post");
 const SavedPost = require("../models/SavedPost");
+const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
 const { hotScore } = require("../utils/hot");
 const { encodeCursor, decodeCursor } = require("../utils/cursor");
@@ -12,6 +17,61 @@ const router = express.Router();
 const SORT_FIELDS = { new: "createdAt", top: "score", hot: "hotScore" };
 // ?t= for "Top": how far back to look
 const TIME_RANGES = { hour: 1, day: 24, week: 24 * 7, month: 24 * 30, year: 24 * 365 };
+
+// ---------- Image upload (for image posts) ----------
+// Files are saved in server/uploads/posts and served at /api/uploads/posts/<file>
+const UPLOAD_DIR = path.join(__dirname, "../../uploads/posts");
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+// Allowed image types -> file extension to save with
+const IMAGE_TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    // Random file name, so two users uploading "cat.png" never overwrite each other
+    filename: (req, file, cb) => cb(null, Date.now() + "-" + crypto.randomBytes(6).toString("hex") + IMAGE_TYPES[file.mimetype]),
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  fileFilter: (req, file, cb) => cb(null, Boolean(IMAGE_TYPES[file.mimetype])), // skip anything that isn't an image
+});
+
+// Runs multer and turns its errors (like "file too large") into a 400 answer
+function uploadImage(req, res, next) {
+  upload.single("image")(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      const message = err.code === "LIMIT_FILE_SIZE" ? "Image must be 5 MB or smaller" : err.message;
+      return res.status(400).json({ message });
+    }
+    next(err);
+  });
+}
+
+/**
+ * @openapi
+ * /posts/images:
+ *   post:
+ *     summary: Upload an image for an image post (returns its URL)
+ *     tags: [Posts]
+ *     security: [{ fakeUser: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [image]
+ *             properties:
+ *               image: { type: string, format: binary }
+ *     responses:
+ *       201: { description: "{ imageUrl } - use it as imageUrl when creating the post" }
+ *       400: { description: No image, not an image, or larger than 5 MB }
+ *       401: { description: Not logged in }
+ */
+router.post("/images", requireAuth, uploadImage, (req, res) => {
+  if (!req.file) return res.status(400).json({ message: "Choose a JPG, PNG, GIF or WEBP image" });
+  res.status(201).json({ imageUrl: "/api/uploads/posts/" + req.file.filename });
+});
 
 /**
  * @openapi
@@ -29,7 +89,7 @@ const TIME_RANGES = { hour: 1, day: 24, week: 24 * 7, month: 24 * 30, year: 24 *
  *             required: [title, communityId]
  *             properties:
  *               title: { type: string, maxLength: 300 }
- *               communityId: { type: string }
+ *               communityId: { type: string, description: Community id or name }
  *               type: { type: string, enum: [text, image, link] }
  *               body: { type: string }
  *               imageUrl: { type: string }
@@ -38,6 +98,7 @@ const TIME_RANGES = { hour: 1, day: 24, week: 24 * 7, month: 24 * 30, year: 24 *
  *       201: { description: The new post }
  *       400: { description: Invalid input }
  *       401: { description: Not logged in }
+ *       404: { description: Community not found }
  */
 router.post("/", requireAuth, async (req, res) => {
   const { title, communityId, type = "text", body = "", imageUrl, linkUrl } = req.body || {};
@@ -46,13 +107,14 @@ router.post("/", requireAuth, async (req, res) => {
   if (!title || !title.trim()) return res.status(400).json({ message: "Title is required" });
   if (title.trim().length > 300) return res.status(400).json({ message: "Title is too long (max 300)" });
   if (!["text", "image", "link"].includes(type)) return res.status(400).json({ message: "Invalid post type" });
-  if (!mongoose.isValidObjectId(communityId)) return res.status(400).json({ message: "Invalid community" });
+  if (!communityId) return res.status(400).json({ message: "Choose a community" });
   if (!mongoose.isValidObjectId(req.user.id)) return res.status(401).json({ message: "Invalid user" });
-  if (type === "image" && !imageUrl) return res.status(400).json({ message: "Image is required" });
+  if (type === "image" && !isImageUrl(imageUrl)) return res.status(400).json({ message: "Upload an image first" });
   if (type === "link" && !isHttpUrl(linkUrl)) return res.status(400).json({ message: "Enter a valid http(s) link" });
 
-  // TODO when Member 4's Community model exists: check the community exists,
-  // and if it is private, that req.user is a member.
+  // The community must exist (Member 4's Community model)
+  const community = await findCommunity(communityId);
+  if (!community) return res.status(404).json({ message: "Community not found" });
 
   // 2. Create the post. The author comes from the login, NEVER from req.body.
   const now = new Date();
@@ -63,11 +125,12 @@ router.post("/", requireAuth, async (req, res) => {
     imageUrl: type === "image" ? imageUrl : undefined,
     linkUrl: type === "link" ? linkUrl : undefined,
     author: req.user.id,
-    community: communityId,
+    community: community._id,
     hotScore: hotScore(0, now),
     createdAt: now,
   });
 
+  await post.populate(postDetails()); // send back the community name (and author) too
   res.status(201).json(post);
 });
 
@@ -80,12 +143,13 @@ router.post("/", requireAuth, async (req, res) => {
  *     parameters:
  *       - { in: query, name: sort, schema: { type: string, enum: [hot, new, top], default: hot } }
  *       - { in: query, name: t, schema: { type: string, enum: [hour, day, week, month, year, all] }, description: Time range for "top" }
- *       - { in: query, name: community, schema: { type: string }, description: Community id (leave empty for all posts) }
+ *       - { in: query, name: community, schema: { type: string }, description: Community id or name (leave empty for all posts) }
  *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous page }
  *       - { in: query, name: limit, schema: { type: integer, default: 25, maximum: 100 } }
  *     responses:
  *       200: { description: "{ items, nextCursor } - nextCursor is null on the last page" }
- *       400: { description: Invalid cursor or community }
+ *       400: { description: Invalid cursor }
+ *       404: { description: Community not found }
  */
 router.get("/", async (req, res) => {
   const sort = SORT_FIELDS[req.query.sort] ? req.query.sort : "hot";
@@ -95,11 +159,11 @@ router.get("/", async (req, res) => {
   // Only posts that are still visible
   const filter = { isDeleted: false, isRemoved: false };
 
+  // One community's posts (the r/name page), by its id or its name
   if (req.query.community) {
-    if (!mongoose.isValidObjectId(req.query.community)) {
-      return res.status(400).json({ message: "Invalid community" });
-    }
-    filter.community = req.query.community;
+    const community = await findCommunity(req.query.community);
+    if (!community) return res.status(404).json({ message: "Community not found" });
+    filter.community = community._id;
   }
 
   // "Top of this week" etc.
@@ -120,9 +184,8 @@ router.get("/", async (req, res) => {
 
   const posts = await Post.find(filter)
     .sort({ [field]: -1, _id: -1 })
-    .limit(limit + 1); // one extra, only to know if there is another page
-  // TODO when the User and Community models exist:
-  //   .populate("author", "username avatar").populate("community", "name icon")
+    .limit(limit + 1) // one extra, only to know if there is another page
+    .populate(postDetails()); // replace the community id (and author id) with their names
 
   const hasMore = posts.length > limit;
   const items = hasMore ? posts.slice(0, limit) : posts;
@@ -166,7 +229,7 @@ router.get("/saved", requireAuth, async (req, res) => {
   const saved = await SavedPost.find(filter)
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
-    .populate("post"); // replace the post id with the full post
+    .populate({ path: "post", populate: postDetails() }); // replace the post id with the full post
 
   const hasMore = saved.length > limit;
   const page = hasMore ? saved.slice(0, limit) : saved;
@@ -194,7 +257,7 @@ router.get("/saved", requireAuth, async (req, res) => {
 router.get("/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Post not found" });
 
-  const post = await Post.findById(req.params.id);
+  const post = await Post.findById(req.params.id).populate(postDetails());
   if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
 
   res.json(post);
@@ -246,6 +309,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
   post.editedAt = new Date(); // the page shows "(edited)"
   await post.save();
 
+  await post.populate(postDetails());
   res.json(post);
 });
 
@@ -339,6 +403,29 @@ async function findVisiblePost(id) {
   const post = await Post.findById(id);
   if (!post || post.isDeleted || post.isRemoved) return null;
   return post;
+}
+
+// Finds a community by its id or by its name (names are saved in lowercase)
+async function findCommunity(idOrName) {
+  if (mongoose.isValidObjectId(idOrName)) return Community.findById(idOrName);
+  return Community.findOne({ name: String(idOrName).trim().toLowerCase() });
+}
+
+// Which linked documents to fill in on every post we send back:
+// the community's name, and the author's username and avatar.
+// The author is only filled in once Member 1's User model is loaded,
+// because populate() fails for a model that doesn't exist yet.
+function postDetails() {
+  const details = [{ path: "community", select: "name" }];
+  if (mongoose.modelNames().includes("User")) {
+    details.push({ path: "author", select: "username avatarUrl" });
+  }
+  return details;
+}
+
+// An image URL is either one we uploaded (/api/uploads/...) or a normal http(s) link
+function isImageUrl(value) {
+  return (typeof value === "string" && value.startsWith("/api/uploads/")) || isHttpUrl(value);
 }
 
 function isHttpUrl(value) {
