@@ -84,7 +84,6 @@ router.get("/me", requireAuth, getMe);
  *     responses:
  *       200: { description: Logged out }
  */
-
 router.post("/logout", logout);
 router.post("/refresh", refresh);
 

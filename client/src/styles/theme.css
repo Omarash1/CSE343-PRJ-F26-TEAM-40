@@ -84,3 +84,127 @@ button:hover {
 .error {
   color: var(--danger);
 }
+
+
+/* Member 1: header login button */
+.header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-button {
+  background: var(--button-primary);
+  color: white;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+
+.login-button:hover {
+  background: var(--orange);
+}
+
+/* Member 1: log in / sign up pages */
+.auth-card {
+  max-width: 400px;
+  margin: 40px auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+}
+
+.auth-input {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  background: var(--button);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: var(--text-muted);
+}
+
+.auth-button {
+  width: 100%;
+  margin: 8px 0 16px;
+  padding: 12px;
+  background: var(--button-primary);
+  color: white;
+  font-weight: 600;
+}
+
+.auth-button:hover {
+  background: var(--orange);
+}
+
+.auth-link {
+  color: var(--blue);
+}
+
+/* Member 1: profile page */
+.profile-page {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 24px;
+  align-items: start;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+  font-size: 32px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 24px;
+}
+
+.profile-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.tab {
+  padding: 10px 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tab.active {
+  color: var(--text);
+  border-bottom: 2px solid var(--text);
+}
+
+/* Member 1: bio box on the edit profile form */
+.profile-bio-input {
+  border-radius: 16px;
+  min-height: 90px;
+  resize: vertical;
+  font-family: inherit;
+}

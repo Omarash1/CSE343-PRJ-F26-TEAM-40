@@ -13,6 +13,7 @@ function toPublicUser(user) {
   };
 }
 
+
 async function startSession(res, userId) {
   const refreshToken = setAuthCookies(res, userId);
   await User.findByIdAndUpdate(userId, { refreshToken: hashToken(refreshToken) });
@@ -149,4 +150,5 @@ async function refresh(req,res)
     });
   }
 }
+
 module.exports = { register, login, getMe, logout, refresh };
