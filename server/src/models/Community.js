@@ -19,6 +19,16 @@ const communitySchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    isPrivate: {
+      type: Boolean,
+      default: false,
+    },
+    members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    memberCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );
