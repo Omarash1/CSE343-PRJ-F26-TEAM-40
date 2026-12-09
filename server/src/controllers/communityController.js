@@ -20,6 +20,7 @@ const createCommunity = async (req, res) => {
       isPrivate: Boolean(isPrivate),
       creator: req.user.id,
       members: [req.user.id],
+      moderators: [req.user.id],
       memberCount: 1,
     });
 
@@ -37,7 +38,10 @@ const getCommunities = async (req, res) => {
     const communities = await Community.find({
       $or: [{ isPrivate: false }, { members: req.user?.id }],
     }).sort({ createdAt: -1 });
-    res.json(communities);
+    res.json(communities.map((community) => ({
+      ...community.toObject(),
+      isMember: community.members.some((member) => String(member) === String(req.user?.id)),
+    })));
   } catch (error) {
     res.status(500).json({ message: 'Could not get communities.' });
   }
@@ -58,6 +62,9 @@ const getCommunityByName = async (req, res) => {
     res.json({
       ...community.toObject(),
       isMember: community.members.some((member) => String(member) === String(req.user?.id)),
+      isModerator: String(community.creator) === String(req.user?.id)
+        || community.moderators.some((member) => String(member) === String(req.user?.id)),
+      isCreator: String(community.creator) === String(req.user?.id),
     });
   } catch (error) {
     res.status(500).json({ message: 'Could not get community.' });
@@ -97,10 +104,87 @@ const leaveCommunity = async (req, res) => {
   res.json({ ...community.toObject(), isMember: false });
 };
 
+const addModerator = async (req, res) => {
+  if (!req.body.userId) {
+    return res.status(400).json({ message: 'User ID is required.' });
+  }
+
+  const community = await Community.findOneAndUpdate(
+    { name: req.params.name.trim().toLowerCase(), creator: req.user.id },
+    { $addToSet: { moderators: req.body.userId } },
+    { new: true }
+  );
+
+  if (!community) {
+    const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
+    if (!existing) return res.status(404).json({ message: 'Community not found.' });
+    return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
+  }
+
+  res.json(community);
+};
+
+const removeModerator = async (req, res) => {
+  const community = await Community.findOneAndUpdate(
+    { name: req.params.name.trim().toLowerCase(), creator: req.user.id, moderators: req.params.userId },
+    { $pull: { moderators: req.params.userId } },
+    { new: true }
+  );
+
+  if (!community) {
+    const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
+    if (!existing) return res.status(404).json({ message: 'Community not found.' });
+    return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
+  }
+
+  res.json(community);
+};
+
+const updateCommunity = async (req, res) => {
+  const updates = {};
+
+  if (req.body.name !== undefined) {
+    const name = String(req.body.name).trim().toLowerCase();
+    if (!name) return res.status(400).json({ message: 'Community name is required.' });
+    updates.name = name;
+  }
+  if (req.body.description !== undefined) updates.description = req.body.description;
+  if (req.body.isPrivate !== undefined) updates.isPrivate = Boolean(req.body.isPrivate);
+
+  try {
+    const community = await Community.findOneAndUpdate(
+      { name: req.params.name.trim().toLowerCase() },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!community) return res.status(404).json({ message: 'Community not found.' });
+    res.json(community);
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: 'That community name is already taken.' });
+    }
+    res.status(500).json({ message: 'Could not update community.' });
+  }
+};
+
+const deleteCommunity = async (req, res) => {
+  const community = await Community.findOneAndDelete({
+    name: req.params.name.trim().toLowerCase(),
+  });
+
+  if (!community) return res.status(404).json({ message: 'Community not found.' });
+  res.status(204).send();
+};
+
 module.exports = {
   createCommunity,
   getCommunities,
   getCommunityByName,
   joinCommunity,
   leaveCommunity,
+  addModerator,
+  removeModerator,
+  updateCommunity,
+  deleteCommunity,
 };

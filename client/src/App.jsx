@@ -6,7 +6,6 @@ import CommunityPage from "./pages/CommunityPage.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 
 // Each member adds the routes for their own pages here, e.g.
-//   <Route path="/r/:name" element={<CommunityPage />} />          Member 4
 //   <Route path="/r/:name/comments/:postId" element={<PostPage />} />  Member 2
 //   <Route path="/search" element={<SearchPage />} />              Member 5
 function App() {

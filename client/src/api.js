@@ -2,9 +2,14 @@
 // - credentials: "include" sends the login cookie with every request (needed once Member 1 adds JWT cookies)
 // - throws an Error with the server's message when the response is not OK, so pages can show it
 export async function api(path, options = {}) {
+  const testUserId = import.meta.env.VITE_TEST_USER_ID;
   const response = await fetch("/api" + path, {
     method: options.method || "GET",
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(testUserId ? { "x-user-id": testUserId } : {}),
+      ...options.headers,
+    },
     body: options.body ? JSON.stringify(options.body) : undefined,
     credentials: "include",
   });

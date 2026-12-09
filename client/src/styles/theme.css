@@ -74,6 +74,17 @@ button:hover {
 .community-banner { height: 130px; background: linear-gradient(135deg, #45200f, #171b1e 65%); border-radius: var(--radius) var(--radius) 0 0; }
 .community-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 4px 24px; }
 .community-title-row h1 { margin: 2px 0 6px; }
+.community-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.danger-button { color: var(--danger); }
+.edit-community { margin-bottom: 16px; }
+.edit-community label { display: block; color: var(--text-muted); font-size: 13px; margin: 14px 0; }
+.edit-community input, .edit-community textarea { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); padding: 10px; font: inherit; }
+.edit-community textarea { resize: vertical; }
+.edit-community .checkbox { display: flex; align-items: center; gap: 8px; }
+.moderator-panel { margin-bottom: 16px; }
+.moderator-form, .moderator-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.moderator-form input { flex: 1; min-width: 0; }
+.moderator-row { justify-content: space-between; border-top: 1px solid var(--border); padding-top: 8px; }
 .eyebrow { color: var(--orange); font-weight: 700; margin: 0; }
 .empty-feed { min-height: 170px; text-align: center; padding-top: 48px; }
 .community-sidebar { align-self: start; margin-top: 146px; }
@@ -113,6 +124,8 @@ button:hover {
 .sidebar h3 { margin-top: 0; font-size: 14px; }
 .community-link { display: block; border-radius: var(--radius); color: var(--text-muted); padding: 10px 8px; }
 .community-link:hover { background: var(--surface-hover); color: var(--text); }
+.sidebar-section { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 14px; }
+.sidebar-empty { font-size: 13px; margin: 8px 0; }
 
 .card {
   background: var(--surface);

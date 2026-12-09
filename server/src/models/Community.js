@@ -24,6 +24,7 @@ const communitySchema = new mongoose.Schema(
       default: false,
     },
     members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    moderators: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     memberCount: {
       type: Number,
       default: 0,

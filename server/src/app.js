@@ -17,11 +17,10 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes: each member mounts their own router here
 app.use("/api/health", healthRoutes);
-app.use("/api/communities", communityRoutes);
 // app.use("/api/auth", authRoutes);               // Member 1
 // app.use("/api/posts", postRoutes);              // Member 2
 // app.use("/api/comments", commentRoutes);        // Member 3
-// app.use("/api/communities", communityRoutes);   // Member 4
+app.use("/api/communities", communityRoutes);      // Member 4
 // app.use("/api/search", searchRoutes);           // Member 5
 
 // Unknown route
