@@ -53,7 +53,7 @@ Open http://localhost:5173.
 | Member | Name | Workflows owned |
 |---|---|---|
 | 1 | | Sign up / log in / log out, Google sign-in, profile, deployment |
-| 2 | | Create post, feed (New / Top / Hot), post page, edit/delete posts, saved posts |
+| 2 | Shahd Maged | Create post (text / image / link, image upload), feed (Hot / New / Top, cursor pagination, infinite scroll), post page, edit/delete own posts, saved posts. Models: `Post`, `SavedPost` ([schema](docs/schema-posts.md)) |
 | 3 | | Upvote/downvote, comments + nested replies, edit/delete comments |
 | 4 | | Communities, join/leave, moderation, header and sidebar layout |
 | 5 | | Search, AI post summary, chat, notifications |

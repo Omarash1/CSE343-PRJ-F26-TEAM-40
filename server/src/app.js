@@ -1,9 +1,11 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./docs/swagger");
 
 const healthRoutes = require("./routes/health");
+const postRoutes = require("./routes/posts");
 
 const app = express();
 
@@ -11,13 +13,16 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 
+// Uploaded images (post images), e.g. /api/uploads/posts/123-abc.png
+app.use("/api/uploads", express.static(path.join(__dirname, "../uploads")));
+
 // API docs (Swagger)
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes: each member mounts their own router here
 app.use("/api/health", healthRoutes);
 // app.use("/api/auth", authRoutes);               // Member 1
-// app.use("/api/posts", postRoutes);              // Member 2
+app.use("/api/posts", postRoutes);              // Member 2
 // app.use("/api/comments", commentRoutes);        // Member 3
 // app.use("/api/communities", communityRoutes);   // Member 4
 // app.use("/api/search", searchRoutes);           // Member 5
