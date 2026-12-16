@@ -98,6 +98,7 @@ router.post("/images", requireAuth, uploadImage, (req, res) => {
  *       201: { description: The new post }
  *       400: { description: Invalid input }
  *       401: { description: Not logged in }
+ *       403: { description: Private community you haven't joined }
  *       404: { description: Community not found }
  */
 router.post("/", requireAuth, async (req, res) => {
@@ -115,6 +116,9 @@ router.post("/", requireAuth, async (req, res) => {
   // The community must exist (Member 4's Community model)
   const community = await findCommunity(communityId);
   if (!community) return res.status(404).json({ message: "Community not found" });
+  if (!canSee(community, req.user.id)) {
+    return res.status(403).json({ message: `r/${community.name} is private. Join it to post.` });
+  }
 
   // 2. Create the post. The author comes from the login, NEVER from req.body.
   const now = new Date();
@@ -143,15 +147,19 @@ router.post("/", requireAuth, async (req, res) => {
  *     parameters:
  *       - { in: query, name: sort, schema: { type: string, enum: [hot, new, top], default: hot } }
  *       - { in: query, name: t, schema: { type: string, enum: [hour, day, week, month, year, all] }, description: Time range for "top" }
+ *       - { in: query, name: feed, schema: { type: string, enum: [home, all] }, description: "home = only communities you joined (if you joined any). all = every community you can see" }
  *       - { in: query, name: community, schema: { type: string }, description: Community id or name (leave empty for all posts) }
+ *       - { in: query, name: author, schema: { type: string }, description: "Only this user's posts (username or id), for the profile page" }
  *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous page }
  *       - { in: query, name: limit, schema: { type: integer, default: 25, maximum: 100 } }
  *     responses:
  *       200: { description: "{ items, nextCursor } - nextCursor is null on the last page" }
  *       400: { description: Invalid cursor }
- *       404: { description: Community not found }
+ *       403: { description: Private community you haven't joined }
+ *       404: { description: Community or user not found }
  */
-router.get("/", async (req, res) => {
+router.get("/", optionalAuth, async (req, res) => {
+  const userId = userIdOf(req);
   const sort = SORT_FIELDS[req.query.sort] ? req.query.sort : "hot";
   const field = SORT_FIELDS[sort];
   const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
@@ -159,11 +167,32 @@ router.get("/", async (req, res) => {
   // Only posts that are still visible
   const filter = { isDeleted: false, isRemoved: false };
 
-  // One community's posts (the r/name page), by its id or its name
   if (req.query.community) {
+    // One community's posts (the r/name page), by its id or its name
     const community = await findCommunity(req.query.community);
     if (!community) return res.status(404).json({ message: "Community not found" });
+    if (!canSee(community, userId)) {
+      return res.status(403).json({ message: `r/${community.name} is private` });
+    }
     filter.community = community._id;
+  } else {
+    // Many communities: hide private communities the user isn't a member of
+    const hiddenIds = await Community.find({ isPrivate: true, members: { $ne: userId } }).distinct("_id");
+    filter.community = { $nin: hiddenIds };
+
+    // Home feed: only the communities the user joined (like Reddit's Home).
+    // A guest, or a user who joined nothing yet, sees everything instead.
+    if (req.query.feed === "home" && userId) {
+      const joinedIds = await Community.find({ members: userId }).distinct("_id");
+      if (joinedIds.length) filter.community = { $in: joinedIds };
+    }
+  }
+
+  // One user's posts (the profile page, Member 1)
+  if (req.query.author) {
+    const authorId = await findUserId(req.query.author);
+    if (!authorId) return res.status(404).json({ message: "User not found" });
+    filter.author = authorId;
   }
 
   // "Top of this week" etc.
@@ -192,7 +221,7 @@ router.get("/", async (req, res) => {
   const last = items[items.length - 1];
   const nextCursor = hasMore ? encodeCursor(last[field], last._id) : null;
 
-  res.json({ items, nextCursor });
+  res.json({ items: await withSavedFlags(items, userId), nextCursor });
 });
 
 /**
@@ -237,7 +266,8 @@ router.get("/saved", requireAuth, async (req, res) => {
   const nextCursor = hasMore ? encodeCursor(last.createdAt, last._id) : null;
 
   // Skip saved posts that were removed by a moderator or no longer exist
-  const items = page.map((s) => s.post).filter((p) => p && !p.isRemoved);
+  const posts = page.map((s) => s.post).filter((p) => p && !p.isRemoved);
+  const items = posts.map((p) => ({ ...p.toObject(), isSaved: true }));
 
   res.json({ items, nextCursor });
 });
@@ -251,16 +281,24 @@ router.get("/saved", requireAuth, async (req, res) => {
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     responses:
- *       200: { description: The post }
+ *       200: { description: The post (with isSaved) }
+ *       403: { description: Post in a private community you haven't joined }
  *       404: { description: Post not found }
  */
-router.get("/:id", async (req, res) => {
+router.get("/:id", optionalAuth, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Post not found" });
 
   const post = await Post.findById(req.params.id).populate(postDetails());
   if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
 
-  res.json(post);
+  // A post in a private community is only for its members
+  const community = await Community.findById(post.community).select("isPrivate members");
+  if (community && !canSee(community, userIdOf(req))) {
+    return res.status(403).json({ message: "This post is in a private community" });
+  }
+
+  const [item] = await withSavedFlags([post], userIdOf(req));
+  res.json(item);
 });
 
 /**
@@ -403,6 +441,46 @@ async function findVisiblePost(id) {
   const post = await Post.findById(id);
   if (!post || post.isDeleted || post.isRemoved) return null;
   return post;
+}
+
+// Like requireAuth, but never blocks: a logged-in user gets req.user, a guest still gets in.
+// Used on the routes anyone can read (feed, post page), so we know who is asking
+// (to hide private communities and to mark saved posts) without forcing a login.
+function optionalAuth(req, res, next) {
+  const asGuest = { status: () => ({ json: () => next() }) };
+  requireAuth(req, asGuest, next);
+}
+
+// The logged-in user's id, or null for a guest
+function userIdOf(req) {
+  return req.user && mongoose.isValidObjectId(req.user.id) ? req.user.id : null;
+}
+
+// Private communities (Member 4) are only visible to their members
+function isMemberOf(community, userId) {
+  return Boolean(userId) && (community.members || []).some((id) => id.equals(userId));
+}
+
+function canSee(community, userId) {
+  return !community.isPrivate || isMemberOf(community, userId);
+}
+
+// Adds isSaved: true/false to each post, so the "Save" button shows the right text
+async function withSavedFlags(posts, userId) {
+  const savedIds = new Set();
+  if (userId && posts.length) {
+    const saved = await SavedPost.find({ user: userId, post: { $in: posts.map((p) => p._id) } }).select("post");
+    saved.forEach((s) => savedIds.add(String(s.post)));
+  }
+  return posts.map((p) => ({ ...p.toObject(), isSaved: savedIds.has(String(p._id)) }));
+}
+
+// Finds a user's id from a username (Member 1's User model) or from an id
+async function findUserId(usernameOrId) {
+  if (mongoose.isValidObjectId(usernameOrId)) return usernameOrId;
+  if (!mongoose.modelNames().includes("User")) return null;
+  const user = await mongoose.model("User").findOne({ username: usernameOrId }).select("_id");
+  return user ? user._id : null;
 }
 
 // Finds a community by its id or by its name (names are saved in lowercase)

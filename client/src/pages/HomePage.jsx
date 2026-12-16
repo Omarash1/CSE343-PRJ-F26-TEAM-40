@@ -1,29 +1,20 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { Link } from "react-router";
+import PostList from "../components/PostList.jsx";
+import { PlusIcon, SaveIcon } from "../components/Icons.jsx";
 
-// Placeholder home page. It only checks that the frontend can reach the backend.
-// Member 2 replaces this with the real feed.
+// The home feed: posts from the communities you joined
+// (or from every community, if you're a guest or haven't joined any yet)
 function HomePage() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    api("/health")
-      .then((data) => setHealth(data))
-      .catch((err) => setError(err.message));
-  }, []);
-
   return (
-    <div className="card">
-      <h1>Home feed</h1>
-      {error && <p className="error">Backend not reachable: {error}</p>}
-      {health && (
-        <p className="muted">
-          Server: {health.status} · Database: {health.db}
-        </p>
-      )}
-      {!health && !error && <p className="muted">Loading...</p>}
-    </div>
+    <PostList
+      feed="home"
+      toolbarExtra={
+        <>
+          <Link to="/saved" className="pill"><SaveIcon /> Saved</Link>
+          <Link to="/submit" className="pill"><PlusIcon /> Create Post</Link>
+        </>
+      }
+    />
   );
 }
 
