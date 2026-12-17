@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
+import { GoogleLogin } from "@react-oauth/google";
 
 function RegisterPage({ setUser }) {                         
   const [email, setEmail] = useState("");                    
@@ -17,6 +18,21 @@ function RegisterPage({ setUser }) {
       const data = await api("/auth/register", {             
         method: "POST",
         body: { email, username, password },                 
+      });
+      setUser(data.user);
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleGoogle(response) {
+    setError("");
+
+    try {
+      const data = await api("/auth/google", {
+        method: "POST",
+        body: { credential: response.credential },
       });
       setUser(data.user);
       navigate("/");
@@ -55,6 +71,16 @@ function RegisterPage({ setUser }) {
 
         <button className="auth-button" type="submit">Continue</button>
       </form>
+
+            <p className="muted">or</p>
+
+      <GoogleLogin
+        onSuccess={handleGoogle}
+        onError={() => setError("Google sign-in failed")}
+        theme="filled_black"
+        shape="pill"
+        text= "signup_with"
+      />
 
       <p className="muted">
         Already a redditor? <Link to="/login" className="auth-link">Log In</Link>

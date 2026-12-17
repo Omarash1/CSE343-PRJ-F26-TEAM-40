@@ -1,8 +1,17 @@
 const express = require("express");
-const { register, login, getMe, logout, refresh } = require("../controllers/authController");
+const { register, login, getMe, logout, refresh, googleLogin } = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
+const rateLimit = require("express-rate-limit");
+
+
+// Allow at most 5 login attempts per 15 minutes from the same IP
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,   // 15 minutes, in milliseconds
+  limit: 5,                   // max attempts in that window
+  message: { message: "Too many login attempts, try again in 15 minutes" },
+});
 
 /**
  * @openapi
@@ -49,7 +58,29 @@ router.post("/register", register);
  *       400: { description: Missing fields }
  *       401: { description: Wrong email/username or password }
  */
-router.post("/login", login);
+router.post("/login",loginLimiter, login);
+
+/**
+ * @openapi
+ * /auth/google:
+ *   post:
+ *     summary: Log in or sign up with Google (sets the auth cookies)
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [credential]
+ *             properties:
+ *               credential: { type: string, description: The Google ID token }
+ *     responses:
+ *       200: { description: Logged in }
+ *       400: { description: Missing token }
+ *       401: { description: Invalid Google token }
+ */
+router.post("/google", googleLogin);
 
 /**
  * @openapi

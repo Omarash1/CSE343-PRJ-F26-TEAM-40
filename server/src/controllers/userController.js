@@ -42,7 +42,8 @@ async function editProfile(req, res) {
     res.json({ user: displayProfile(user) });
   } catch (err) {
     if (err.name === "ValidationError") {
-      return res.status(400).json({ message: err.message });
+      const firstError = Object.values(err.errors)[0];
+      return res.status(400).json({ message: firstError.message });
     }
 
     console.error("wont be able to edit profile", err);

@@ -11,6 +11,7 @@ function ProfilePage({ user }) {
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [tab, setTab] = useState("posts");
 
   useEffect(() => {
     api("/users/" + username)
@@ -63,11 +64,21 @@ function ProfilePage({ user }) {
         </div>
 
         <div className="profile-tabs">
-          <span className="tab active">Posts</span>
-          <span className="tab">Comments</span>
+                    <span
+            className={tab === "posts" ? "tab active" : "tab"}
+            onClick={() => setTab("posts")}
+          >Posts</span>
+          <span
+            className={tab === "comments" ? "tab active" : "tab"}
+            onClick={() => setTab("comments")}
+          >Comments</span>
         </div>
 
-        <p className="muted">u/{profile.username} hasn't posted yet</p>
+          {tab === "posts" ? (
+          <p className="muted">u/{profile.username} hasn't posted yet</p>
+        ) : (
+          <p className="muted">u/{profile.username} hasn't commented yet</p>
+        )}
       </div>
 
       <aside className="card">

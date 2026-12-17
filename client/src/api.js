@@ -4,7 +4,7 @@
 // - throws an Error with the server's message when the response is not OK, so pages can show it
 
 // these routes must NOT trigger a refresh when they return 401
-const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout","/auth/google"];
 
 function send(path, options) {
   return fetch("/api" + path, {

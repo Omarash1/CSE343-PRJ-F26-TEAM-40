@@ -2,6 +2,9 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const { setAuthCookies, hashToken } = require("../utils/tokens");
 const jwt = require("jsonwebtoken");
+const { OAuth2Client } = require("google-auth-library");
+
+const googleClient = new OAuth2Client();
 
 const SALT_ROUNDS = 10;
 
@@ -49,7 +52,8 @@ async function register(req, res) {
     }
 
     if (err.name === "ValidationError") {
-      return res.status(400).json({ message: err.message });
+      const firstError = Object.values(err.errors)[0];
+      return res.status(400).json({ message: firstError.message });
     }
 
     console.error("Register error:", err);
@@ -87,6 +91,53 @@ async function login(req, res) {
   } catch (err) {
     console.error("Login error:", err);
     res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+async function googleLogin(req, res) {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({ message: "Google token is required" });
+    }
+
+    // Check the token is really from Google and made for OUR app
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    const { sub, email, email_verified } = ticket.getPayload();
+
+    if (!email_verified) {
+      return res.status(401).json({ message: "Google email is not verified" });
+    }
+
+    // Case A: signed in with Google before
+    let user = await User.findOne({ googleId: sub });
+
+    // Case B: has a normal account with the same email → link it
+    if (!user) {
+      user = await User.findOne({ email });
+      if (user) {
+        user.googleId = sub;
+        await user.save();
+      }
+    }
+
+    // Case C: brand new → create a user (no password)
+    if (!user) {
+      const name = email.split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 15);
+      const username = name + Math.floor(1000 + Math.random() * 9000);
+      user = await User.create({ username, email, googleId: sub });
+    }
+
+    await startSession(res, user._id.toString());
+
+    res.json({ user: toPublicUser(user) });
+  } catch (err) {
+    console.error("Google login error:", err);
+    res.status(401).json({ message: "Google sign-in failed" });
   }
 }
 
@@ -151,4 +202,4 @@ async function refresh(req,res)
   }
 }
 
-module.exports = { register, login, getMe, logout, refresh };
+module.exports = { register, login, getMe, logout, refresh, googleLogin };
