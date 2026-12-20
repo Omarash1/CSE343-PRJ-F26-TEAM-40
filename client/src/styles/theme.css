@@ -137,7 +137,3 @@ button:hover {
 .muted {
   color: var(--text-muted);
 }
-
-.error {
-  color: var(--danger);
-}

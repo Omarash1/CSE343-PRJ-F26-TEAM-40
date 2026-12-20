@@ -1,74 +1,68 @@
+const mongoose = require('mongoose');
 const Community = require('../models/Community');
 
+function toBoolean(value) {
+  if (typeof value === 'string') return value.toLowerCase() === 'true';
+  return Boolean(value);
+}
+
+function communityResponse(community, userId, includeModerators = false) {
+  const data = community.toObject();
+  const isMember = community.members.some((member) => String(member) === String(userId));
+  const isCreator = String(community.creator) === String(userId);
+  const isModerator = isCreator
+    || (community.moderators || []).some((member) => String(member) === String(userId));
+
+  delete data.members;
+  if (!includeModerators && !isCreator) delete data.moderators;
+
+  return { ...data, isMember, isModerator, isCreator };
+}
+
 const createCommunity = async (req, res) => {
-  try {
-    const { name, description, isPrivate = false } = req.body;
+  const { name, description, isPrivate = false } = req.body;
 
-    if (!name || !name.trim()) {
-      return res.status(400).json({ message: 'Community name is required.' });
-    }
-    const communityName = name.trim().toLowerCase();
-    const existingCommunity = await Community.findOne({ name: communityName });
-
-    if (existingCommunity) {
-      return res.status(400).json({ message: 'That community name is already taken.' });
-    }
-
-    const community = await Community.create({
-      name: communityName,
-      description,
-      isPrivate: Boolean(isPrivate),
-      creator: req.user.id,
-      members: [req.user.id],
-      moderators: [req.user.id],
-      memberCount: 1,
-    });
-
-    res.status(201).json(community);
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(400).json({ message: 'That community name is already taken.' });
-    }
-
-    res.status(500).json({ message: 'Could not create community.' });
+  if (!name || !name.trim()) {
+    return res.status(400).json({ message: 'Community name is required.' });
   }
+  const communityName = name.trim().toLowerCase();
+  const existingCommunity = await Community.findOne({ name: communityName });
+
+  if (existingCommunity) {
+    return res.status(400).json({ message: 'That community name is already taken.' });
+  }
+
+  const community = await Community.create({
+    name: communityName,
+    description,
+    isPrivate: toBoolean(isPrivate),
+    creator: req.user.id,
+    members: [req.user.id],
+    moderators: [req.user.id],
+    memberCount: 1,
+  });
+
+  res.status(201).json(communityResponse(community, req.user.id, true));
 };
 const getCommunities = async (req, res) => {
-  try {
-    const communities = await Community.find({
-      $or: [{ isPrivate: false }, { members: req.user?.id }],
-    }).sort({ createdAt: -1 });
-    res.json(communities.map((community) => ({
-      ...community.toObject(),
-      isMember: community.members.some((member) => String(member) === String(req.user?.id)),
-    })));
-  } catch (error) {
-    res.status(500).json({ message: 'Could not get communities.' });
-  }
+  const communities = await Community.find({
+    $or: [{ isPrivate: false }, { members: req.user.id }],
+  }).sort({ createdAt: -1 });
+  res.json(communities.map((community) => communityResponse(community, req.user.id)));
 };
 const getCommunityByName = async (req, res) => {
-  try {
-    const communityName = req.params.name.trim().toLowerCase();
-    const community = await Community.findOne({ name: communityName });
+  const communityName = req.params.name.trim().toLowerCase();
+  const community = await Community.findOne({ name: communityName });
 
-    if (!community) {
-      return res.status(404).json({ message: 'Community not found.' });
-    }
-
-    if (community.isPrivate && !community.members.some((member) => String(member) === String(req.user?.id))) {
-      return res.status(403).json({ message: 'You must join this private community to view it.' });
-    }
-
-    res.json({
-      ...community.toObject(),
-      isMember: community.members.some((member) => String(member) === String(req.user?.id)),
-      isModerator: String(community.creator) === String(req.user?.id)
-        || community.moderators.some((member) => String(member) === String(req.user?.id)),
-      isCreator: String(community.creator) === String(req.user?.id),
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Could not get community.' });
+  if (!community) {
+    return res.status(404).json({ message: 'Community not found.' });
   }
+
+  if (community.isPrivate && !community.members.some((member) => String(member) === String(req.user.id))) {
+    return res.status(403).json({ message: 'You must join this private community to view it.' });
+  }
+
+  res.json(communityResponse(community, req.user.id));
 };
 
 const joinCommunity = async (req, res) => {
@@ -81,9 +75,13 @@ const joinCommunity = async (req, res) => {
   if (!community) {
     const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
     if (!existing) return res.status(404).json({ message: 'Community not found.' });
-    return res.status(200).json({ ...existing.toObject(), isMember: true });
+    const alreadyMember = existing.members.some((member) => String(member) === String(req.user.id));
+    if (existing.isPrivate && !alreadyMember) {
+      return res.status(403).json({ message: 'Private communities require approval to join.' });
+    }
+    return res.status(200).json(communityResponse(existing, req.user.id));
   }
-  res.json({ ...community.toObject(), isMember: true });
+  res.json(communityResponse(community, req.user.id));
 };
 
 const leaveCommunity = async (req, res) => {
@@ -99,29 +97,34 @@ const leaveCommunity = async (req, res) => {
     if (String(existing.creator) === String(req.user.id)) {
       return res.status(400).json({ message: 'The community creator cannot leave.' });
     }
-    return res.status(200).json({ ...existing.toObject(), isMember: false });
+    return res.status(200).json(communityResponse(existing, req.user.id));
   }
-  res.json({ ...community.toObject(), isMember: false });
+  res.json(communityResponse(community, req.user.id));
 };
 
 const addModerator = async (req, res) => {
   if (!req.body.userId) {
     return res.status(400).json({ message: 'User ID is required.' });
   }
+  if (!mongoose.isValidObjectId(req.body.userId)) {
+    return res.status(400).json({ message: 'User ID must be a valid MongoDB ID.' });
+  }
+
+  const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
+  if (!existing) return res.status(404).json({ message: 'Community not found.' });
+  if (String(existing.creator) !== String(req.user.id)) {
+    return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
+  }
+  if (!existing.members.some((member) => String(member) === String(req.body.userId))) {
+    return res.status(400).json({ message: 'User must join the community before becoming a moderator.' });
+  }
 
   const community = await Community.findOneAndUpdate(
-    { name: req.params.name.trim().toLowerCase(), creator: req.user.id },
+    { _id: existing._id },
     { $addToSet: { moderators: req.body.userId } },
     { new: true }
   );
-
-  if (!community) {
-    const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
-    if (!existing) return res.status(404).json({ message: 'Community not found.' });
-    return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
-  }
-
-  res.json(community);
+  res.json(communityResponse(community, req.user.id, true));
 };
 
 const removeModerator = async (req, res) => {
@@ -137,7 +140,7 @@ const removeModerator = async (req, res) => {
     return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
   }
 
-  res.json(community);
+  res.json(communityResponse(community, req.user.id, true));
 };
 
 const updateCommunity = async (req, res) => {
@@ -149,23 +152,27 @@ const updateCommunity = async (req, res) => {
     updates.name = name;
   }
   if (req.body.description !== undefined) updates.description = req.body.description;
-  if (req.body.isPrivate !== undefined) updates.isPrivate = Boolean(req.body.isPrivate);
+  if (req.body.isPrivate !== undefined) updates.isPrivate = toBoolean(req.body.isPrivate);
 
-  try {
-    const community = await Community.findOneAndUpdate(
-      { name: req.params.name.trim().toLowerCase() },
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ message: 'At least one community field is required.' });
+  }
 
-    if (!community) return res.status(404).json({ message: 'Community not found.' });
-    res.json(community);
-  } catch (error) {
-    if (error.code === 11000) {
+  if (updates.name && updates.name !== req.params.name.trim().toLowerCase()) {
+    const existingCommunity = await Community.findOne({ name: updates.name });
+    if (existingCommunity) {
       return res.status(400).json({ message: 'That community name is already taken.' });
     }
-    res.status(500).json({ message: 'Could not update community.' });
   }
+
+  const community = await Community.findOneAndUpdate(
+    { name: req.params.name.trim().toLowerCase() },
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
+
+  if (!community) return res.status(404).json({ message: 'Community not found.' });
+  res.json(communityResponse(community, req.user.id));
 };
 
 const deleteCommunity = async (req, res) => {

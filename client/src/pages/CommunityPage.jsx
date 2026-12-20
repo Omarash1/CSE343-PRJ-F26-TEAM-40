@@ -5,7 +5,6 @@ import { api } from "../api.js";
 function CommunityPage() {
   const { name } = useParams();
   const [community, setCommunity] = useState(null);
-  const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -14,22 +13,17 @@ function CommunityPage() {
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
-    api(`/communities/${name}`).then(setCommunity).catch((err) => setError(err.message));
+    api(`/communities/${name}`).then(setCommunity);
   }, [name]);
 
   async function toggleMembership() {
     setActionLoading(true);
-    try {
-      const path = `/communities/${name}/join`;
-      const next = community.isMember
-        ? await api(path, { method: "DELETE" })
-        : await api(path, { method: "POST" });
-      setCommunity(next);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
+    const path = `/communities/${name}/join`;
+    const next = community.isMember
+      ? await api(path, { method: "DELETE" })
+      : await api(path, { method: "POST" });
+    setCommunity(next);
+    setActionLoading(false);
   }
 
   function startEditing() {
@@ -41,53 +35,36 @@ function CommunityPage() {
 
   async function saveChanges(event) {
     event.preventDefault();
-    try {
-      const next = await api(`/communities/${name}`, {
-        method: "PATCH",
-        body: { name: editName, description: editDescription, isPrivate: editPrivate },
-      });
-      setCommunity({ ...next, isMember: community.isMember, isModerator: true });
-      setEditing(false);
-      if (next.name !== name) window.location.href = `/r/${next.name}`;
-    } catch (err) {
-      setError(err.message);
-    }
+    const next = await api(`/communities/${name}`, {
+      method: "PATCH",
+      body: { name: editName, description: editDescription, isPrivate: editPrivate },
+    });
+    setCommunity({ ...next, isMember: community.isMember, isModerator: true });
+    setEditing(false);
+    if (next.name !== name) window.location.href = `/r/${next.name}`;
   }
 
   async function addModerator(event) {
     event.preventDefault();
-    try {
-      const next = await api(`/communities/${name}/moderators`, {
-        method: "POST",
-        body: { userId: moderatorId },
-      });
-      setCommunity((current) => ({ ...current, moderators: next.moderators }));
-      setModeratorId("");
-    } catch (err) {
-      setError(err.message);
-    }
+    const next = await api(`/communities/${name}/moderators`, {
+      method: "POST",
+      body: { userId: moderatorId },
+    });
+    setCommunity((current) => ({ ...current, moderators: next.moderators }));
+    setModeratorId("");
   }
 
   async function removeModerator(userId) {
-    try {
-      const next = await api(`/communities/${name}/moderators/${userId}`, { method: "DELETE" });
-      setCommunity((current) => ({ ...current, moderators: next.moderators }));
-    } catch (err) {
-      setError(err.message);
-    }
+    const next = await api(`/communities/${name}/moderators/${userId}`, { method: "DELETE" });
+    setCommunity((current) => ({ ...current, moderators: next.moderators }));
   }
 
   async function deleteCurrentCommunity() {
     if (!window.confirm(`Delete r/${community.name}? This cannot be undone.`)) return;
-    try {
-      await api(`/communities/${name}`, { method: "DELETE" });
-      window.location.href = "/";
-    } catch (err) {
-      setError(err.message);
-    }
+    await api(`/communities/${name}`, { method: "DELETE" });
+    window.location.href = "/";
   }
 
-  if (error) return <div className="card error">{error}</div>;
   if (!community) return <div className="card muted">Loading community...</div>;
 
   return <div className="community-layout">

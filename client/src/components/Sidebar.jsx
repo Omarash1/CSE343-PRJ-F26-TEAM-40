@@ -5,12 +5,10 @@ import { api } from "../api.js";
 function Sidebar() {
   const [communities, setCommunities] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     api("/communities")
       .then(setCommunities)
-      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
@@ -27,8 +25,7 @@ function Sidebar() {
   return <aside className="sidebar card">
     <h3>Your communities</h3>
     {loading && <p className="muted sidebar-empty">Loading communities...</p>}
-    {error && <p className="error sidebar-empty">{error}</p>}
-    {!loading && !error && <>
+    {!loading && <>
     {communityLinks(joinedCommunities, "You have not joined any communities yet.")}
     <div className="sidebar-section">
       <h3>Public</h3>

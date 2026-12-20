@@ -9,17 +9,12 @@ function Header() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  const [error, setError] = useState("");
 
   async function createCommunity(event) {
     event.preventDefault();
-    try {
-      const community = await api("/communities", { method: "POST", body: { name, description, isPrivate } });
-      setOpen(false);
-      window.location.href = `/r/${community.name}`;
-    } catch (err) {
-      setError(err.message);
-    }
+    const community = await api("/communities", { method: "POST", body: { name, description, isPrivate } });
+    setOpen(false);
+    window.location.href = `/r/${community.name}`;
   }
 
   return (
@@ -32,7 +27,6 @@ function Header() {
           <label>Name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="community-name" required /></label>
           <label>Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows="3" /></label>
           <label className="checkbox"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} /> Private community</label>
-          {error && <p className="error">{error}</p>}
           <button className="primary" type="submit">Create community</button>
         </form>
       </div>}
