@@ -27,7 +27,7 @@ export async function api(path, options = {}) {
     }
   }
 
-  const data = await response.json().catch(() => null);
+  const data = response.status === 204 ? null : await response.json();
 
   if (!response.ok) {
     throw new Error(data?.message || `Request failed (${response.status})`);
