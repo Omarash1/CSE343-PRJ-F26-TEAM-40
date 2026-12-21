@@ -8,7 +8,7 @@ Everyone is asked about their own features in the discussion, so study yours fro
 | Bonus | Who | Files | Study this |
 |---|---|---|---|
 | Chatting feature (5%) | Logy (Member 5) | `server/src/routes/chat.js`, `server/src/services/chat.js`, `server/src/models/Message.js`, `client/src/pages/ChatPage.jsx`, `client/src/pages/ChatList.jsx` | `conversationKey` (both ids sorted, so A→B and B→A share one key), the `$group` aggregation for the conversation list, why the page polls every 3 s and what WebSockets would change, validation (no messages to yourself, max 1000 chars) |
-| Deployment (5%) | Omar Ashraf (Member 3) prepared it; whoever sets up Render presents it with him | `package.json` (root), `server/src/app.js` (production part), `server/src/models/Image.js`, `README.md` → Deployment | One service serves React and the API (same-site cookies), `NODE_ENV=production`, `secure` cookies, `trust proxy`, environment variables instead of secrets in code, Atlas Network Access, why images are stored in MongoDB |
+| Deployment (5%) | Omar Ashraf (Member 3) prepared it and deploys it on Railway | `package.json` (root), `server/src/app.js` (production part), `server/src/models/Image.js`, `README.md` → Deployment | One service serves React and the API (same-site cookies), `NODE_ENV=production`, `secure` cookies, `trust proxy`, environment variables instead of secrets in code, Atlas Network Access, why images are stored in MongoDB, why the build installs Vite with `--include=dev` |
 
 ## Extra features (+2 marks each)
 

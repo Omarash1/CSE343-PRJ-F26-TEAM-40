@@ -2,7 +2,7 @@
 
 A minimal Reddit clone built with the MERN stack (MongoDB, Express, React, Node).
 
-**Live site:** add the link here after deploying (see [Deployment](#deployment)).
+**Live site:** add the Railway link here after deploying (see [Deployment](#deployment)).
 
 ## Project structure
 
@@ -51,15 +51,16 @@ Open http://localhost:5173.
 
 The whole site runs as **one** Node service: in production the Express server also sends the built React app, so the site and the API share one address and the login cookies just work. Images are stored in MongoDB, so nothing is lost when the host restarts.
 
-On [Render](https://render.com) (free):
+On [Railway](https://railway.com):
 
-1. New → **Web Service** → connect this GitHub repo, branch `main`.
-2. **Build command:** `npm run build` — **Start command:** `npm start`
-3. **Environment variables:** `NODE_ENV=production`, `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `AI_API_KEY`, `CLIENT_URL=https://<your-app>.onrender.com`, and for Google sign-in `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`.
-4. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` (Render's address changes).
-5. For Google sign-in, add the Render address to **Authorized JavaScript origins** of the Google OAuth client.
+1. **New Project** → **Deploy from GitHub repo** → pick this repo. Railway builds the `main` branch.
+2. Railway reads the root `package.json`: it runs `npm run build` (installs both parts and builds React), then `npm start`.
+3. In the service → **Variables**, add: `NODE_ENV=production`, `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `AI_API_KEY`, `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` (same value), and `CLIENT_URL` (the address from step 4). Railway sets `PORT` itself.
+4. **Settings** → **Networking** → **Generate Domain**. Put that `https://…up.railway.app` address in `CLIENT_URL`; Railway redeploys.
+5. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` (Railway's address changes).
+6. For Google sign-in, add the Railway address to **Authorized JavaScript origins** of the Google OAuth client.
 
-The free plan sleeps after 15 minutes without visits; the first visit after that takes about a minute.
+Every push to `main` redeploys the site automatically.
 
 ## How we work
 
