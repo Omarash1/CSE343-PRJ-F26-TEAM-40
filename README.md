@@ -23,6 +23,8 @@ npm run dev
 ```
 Open http://localhost:5000/api/health to check it. The API docs (Swagger) are at http://localhost:5000/api/docs.
 
+The concurrent voting test (sends 50 votes at the same time and checks the score) runs with `npm run test:votes` in `server/`.
+
 **Client** (in a second terminal)
 ```bash
 cd client
