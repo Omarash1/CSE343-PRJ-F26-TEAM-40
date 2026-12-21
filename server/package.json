@@ -8,7 +8,9 @@
   "dev": "node --watch-path=src src/server.js",
   "seed": "node src/seed/seedPosts.js",
   "test:votes": "node --test test/votes.test.js",
-  "move-images": "node src/seed/moveImagesToDb.js"
+  "move-images": "node src/seed/moveImagesToDb.js",
+  "seed:demo": "node src/seed/seedDemo.js",
+  "seed:demo:remove": "node src/seed/seedDemo.js --remove"
 },
   "license": "ISC",
   "dependencies": {
