@@ -1,6 +1,4 @@
-// One small helper that every page uses to talk to the backend.
-// - credentials: "include" sends the login cookie with every request (needed once Member 1 adds JWT cookies)
-// - throws an Error with the server's message when the response is not OK, so pages can show it
+
 export async function api(path, options = {}) {
   const response = await fetch("/api" + path, {
     method: options.method || "GET",

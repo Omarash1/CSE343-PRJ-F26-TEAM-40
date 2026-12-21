@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
-// Placeholder home page. It only checks that the frontend can reach the backend.
-// Member 2 replaces this with the real feed.
+
 function HomePage() {
   const [health, setHealth] = useState(null);
   const [error, setError] = useState("");
