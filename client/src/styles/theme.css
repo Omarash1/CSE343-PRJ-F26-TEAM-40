@@ -108,10 +108,6 @@ button:hover {
   .community-sidebar { margin-top: 0; }
 }
 
-@media (max-width: 760px) {
-  .app-shell { display: block; }
-  .sidebar { display: none; }
-}
 
 .page {
   width: 100%; /* fill the grid column, so pages don't change width with their content */
@@ -288,4 +284,17 @@ button:hover {
   min-height: 90px;
   resize: vertical;
   font-family: inherit;
+}
+
+/* Phones. Kept at the end of the file so these rules win over the ones above. */
+@media (max-width: 760px) {
+  .app-shell { display: block; }
+  .sidebar { display: none; }
+
+  /* Phone header: logo, search, messages, bell, log out. The rest has no room. */
+  .header { padding: 0 8px; gap: 4px; }
+  .header .search-bar { margin: 0 4px; min-width: 0; flex: 1; }
+  .header-right { gap: 4px; }
+  .header-right .create-button,
+  .header-right .header-user { display: none; }
 }

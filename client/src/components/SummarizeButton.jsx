@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { api } from "../api.js";
 import "../styles/summarize.css";
 
 export default function SummarizeButton({ postId }) {
+  const navigate = useNavigate();
   const [summary, setSummary] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -14,6 +16,7 @@ export default function SummarizeButton({ postId }) {
       const data = await api(`/summary/${postId}`, { method: "POST" });
       setSummary(data.summary);
     } catch (err) {
+      if (err.message === "Not logged in") return navigate("/login"); // guests log in first
       setError(err.message);
     } finally {
       setLoading(false);

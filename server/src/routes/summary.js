@@ -6,17 +6,17 @@ const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
 
-const MIN_LENGTH = 5; // testing value, change back to 50 before the final demo
+const MIN_LENGTH = 50; // shorter posts are already short enough to read
 const MAX_LENGTH = 8000;
 /**
  * @openapi
  * /summary/{postId}:
  *   post:
  *     tags: [AI]
+ *     security: [{ cookieAuth: [] }]
  *     summary: Summarize a post with AI
  *     description: Returns a short AI summary of the post. You must be logged in. The first request calls the AI and saves the summary; later requests return the saved one, unless the post was edited since, in which case a fresh summary is made.
  *     parameters:
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *       - in: path
  *         name: postId
  *         required: true

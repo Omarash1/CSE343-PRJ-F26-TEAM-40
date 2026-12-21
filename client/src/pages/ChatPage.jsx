@@ -3,28 +3,13 @@ import { useParams, useSearchParams } from "react-router";
 import { api } from "../api.js";
 import "../styles/chat.css";
 
-// TEMPORARY login helper (same idea as Member 2's api.js): until real login is merged,
-// the server's fake requireAuth reads the x-user-id header. Real login uses the cookie
-// and simply ignores this header.
-function authHeaders() {
-  try {
-    const id = localStorage.getItem("testUserId");
-    return id ? { "x-user-id": id } : {};
-  } catch {
-    return {};
-  }
-}
-
+// The logged-in user's id (Member 1's route), or null for a guest
 async function getMyId() {
   try {
-    const data = await api("/auth/me"); // Member 1's route, once merged
+    const data = await api("/auth/me");
     return String(data.user.id);
   } catch {
-    try {
-      return localStorage.getItem("testUserId");
-    } catch {
-      return null;
-    }
+    return null;
   }
 }
 
@@ -55,7 +40,7 @@ export default function ChatPage() {
 
     async function load(first) {
       try {
-        const data = await api(`/chat/${userId}`, { headers: authHeaders() });
+        const data = await api(`/chat/${userId}`);
         if (cancelled) return;
         setMessages(data.messages);
         setError("");
@@ -88,7 +73,6 @@ export default function ChatPage() {
     try {
       const message = await api(`/chat/${userId}`, {
         method: "POST",
-        headers: authHeaders(),
         body: { text: trimmed },
       });
       setMessages((old) => (old.some((m) => m.id === message.id) ? old : [...old, message]));

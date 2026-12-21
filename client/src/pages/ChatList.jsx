@@ -3,16 +3,6 @@ import { Link } from "react-router";
 import { api } from "../api.js";
 import "../styles/chat.css";
 
-// TEMPORARY login helper (see ChatPage.jsx): real login uses the cookie instead.
-function authHeaders() {
-  try {
-    const id = localStorage.getItem("testUserId");
-    return id ? { "x-user-id": id } : {};
-  } catch {
-    return {};
-  }
-}
-
 // All my conversations: /chat
 export default function ChatList() {
   const [conversations, setConversations] = useState([]);
@@ -21,7 +11,7 @@ export default function ChatList() {
 
   useEffect(() => {
     let cancelled = false;
-    api("/chat", { headers: authHeaders() })
+    api("/chat")
       .then((data) => !cancelled && setConversations(data.conversations))
       .catch((err) => !cancelled && setError(err.message))
       .finally(() => !cancelled && setLoading(false));

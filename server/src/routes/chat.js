@@ -12,10 +12,9 @@ const router = express.Router();
  * /chat:
  *   get:
  *     tags: [Chat]
+ *     security: [{ cookieAuth: [] }]
  *     summary: List my conversations
  *     description: One row per person I have chatted with, with the last message, newest conversation first.
- *     parameters:
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *     responses:
  *       200:
  *         description: My conversations
@@ -90,11 +89,11 @@ router.get("/", requireAuth, async (req, res) => {
  * /chat/{userId}:
  *   get:
  *     tags: [Chat]
+ *     security: [{ cookieAuth: [] }]
  *     summary: Get conversation history
  *     description: Returns messages between you and another user, oldest first.
  *     parameters:
  *       - { in: path, name: userId, required: true, schema: { type: string } }
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *       - { in: query, name: before, description: Return messages older than this message id, schema: { type: string } }
  *       - { in: query, name: limit, schema: { type: integer, default: 30, minimum: 1, maximum: 100 } }
  *     responses:
@@ -113,11 +112,11 @@ router.get("/", requireAuth, async (req, res) => {
  *       401: { description: Not logged in or invalid user }
  *   post:
  *     tags: [Chat]
+ *     security: [{ cookieAuth: [] }]
  *     summary: Send a message
  *     description: Sends a text message from you to another user.
  *     parameters:
  *       - { in: path, name: userId, required: true, schema: { type: string }, description: The receiver }
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *     requestBody:
  *       required: true
  *       content:

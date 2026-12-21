@@ -11,9 +11,9 @@ const router = express.Router();
  * /notifications:
  *   get:
  *     tags: [Notifications]
+ *     security: [{ cookieAuth: [] }]
  *     summary: List my notifications (newest first)
  *     parameters:
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *       - { in: query, name: before, description: Return notifications older than this id, schema: { type: string } }
  *       - { in: query, name: limit, schema: { type: integer, default: 20, minimum: 1, maximum: 50 } }
  *     responses:
@@ -62,9 +62,8 @@ router.get("/", requireAuth, async (req, res) => {
  * /notifications/unread-count:
  *   get:
  *     tags: [Notifications]
+ *     security: [{ cookieAuth: [] }]
  *     summary: How many unread notifications I have (for the bell)
- *     parameters:
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *     responses:
  *       200:
  *         description: The unread count
@@ -87,10 +86,9 @@ router.get("/unread-count", requireAuth, async (req, res) => {
  * /notifications/read:
  *   post:
  *     tags: [Notifications]
+ *     security: [{ cookieAuth: [] }]
  *     summary: Mark notifications as read
  *     description: Send a list of ids to mark only those, or send nothing to mark all of mine.
- *     parameters:
- *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *     requestBody:
  *       required: false
  *       content:

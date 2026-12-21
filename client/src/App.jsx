@@ -33,7 +33,7 @@ function App() {
         <main className="page">
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/search" element={<SearchResults />} />
+            <Route path="/search" element={<SearchResults user={user} />} />
             <Route path="/login" element={<LoginPage setUser={setUser} />} />
             <Route path="/register" element={<RegisterPage setUser={setUser} />} />
             <Route path="/user/:username" element={<ProfilePage user={user} />} />

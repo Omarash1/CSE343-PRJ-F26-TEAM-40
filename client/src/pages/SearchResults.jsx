@@ -7,7 +7,7 @@ const TABS = [
   { label: "People", type: "user" },
 ];
 
-export default function SearchResults() {
+export default function SearchResults({ user }) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const type = params.get("type") || "community";
@@ -71,7 +71,7 @@ export default function SearchResults() {
               {item.title}
             </Link>
             <p>{item.content}</p>
-            {item.type === "user" && (
+            {item.type === "user" && item.id !== user?.id && (
               <Link to={`/chat/${item.id}?name=${encodeURIComponent(item.name)}`}>Message</Link>
             )}
           </li>
