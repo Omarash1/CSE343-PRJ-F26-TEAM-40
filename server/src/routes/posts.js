@@ -1,11 +1,9 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
-const crypto = require("crypto");
 const Post = require("../models/Post");
 const SavedPost = require("../models/SavedPost");
+const Image = require("../models/Image");
 const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
 const { hotScore } = require("../utils/hot");
@@ -20,21 +18,14 @@ const SORT_FIELDS = { new: "createdAt", top: "score", hot: "hotScore" };
 const TIME_RANGES = { hour: 1, day: 24, week: 24 * 7, month: 24 * 30, year: 24 * 365 };
 
 // ---------- Image upload (for image posts) ----------
-// Files are saved in server/uploads/posts and served at /api/uploads/posts/<file>
-const UPLOAD_DIR = path.join(__dirname, "../../uploads/posts");
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-// Allowed image types -> file extension to save with
-const IMAGE_TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
+// Images are saved in MongoDB (models/Image.js) and served at /api/uploads/images/<id>.
+// A folder on the server would be wiped every time the hosting service restarts it.
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    // Random file name, so two users uploading "cat.png" never overwrite each other
-    filename: (req, file, cb) => cb(null, Date.now() + "-" + crypto.randomBytes(6).toString("hex") + IMAGE_TYPES[file.mimetype]),
-  }),
+  storage: multer.memoryStorage(), // keep the file in memory, then save it to the database
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
-  fileFilter: (req, file, cb) => cb(null, Boolean(IMAGE_TYPES[file.mimetype])), // skip anything that isn't an image
+  fileFilter: (req, file, cb) => cb(null, IMAGE_TYPES.includes(file.mimetype)), // skip anything that isn't an image
 });
 
 // Runs multer and turns its errors (like "file too large") into a 400 answer
@@ -69,9 +60,10 @@ function uploadImage(req, res, next) {
  *       400: { description: No image, not an image, or larger than 5 MB }
  *       401: { description: Not logged in }
  */
-router.post("/images", requireAuth, uploadImage, (req, res) => {
+router.post("/images", requireAuth, uploadImage, async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Choose a JPG, PNG, GIF or WEBP image" });
-  res.status(201).json({ imageUrl: "/api/uploads/posts/" + req.file.filename });
+  const image = await Image.create({ data: req.file.buffer, contentType: req.file.mimetype, uploader: req.user.id });
+  res.status(201).json({ imageUrl: "/api/uploads/images/" + image._id });
 });
 
 /**

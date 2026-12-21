@@ -6,6 +6,9 @@ const {
   getCommunityByName,
   joinCommunity,
   leaveCommunity,
+  requestToJoin,
+  getJoinRequests,
+  reviewJoinRequest,
   addModerator,
   removeModerator,
   updateCommunity,
@@ -104,6 +107,43 @@ router.post('/:name/join', joinCommunity);
  *       200: { description: Community left }
  */
 router.delete('/:name/join', leaveCommunity);
+
+/**
+ * @openapi
+ * /communities/{name}/join-request:
+ *   post:
+ *     summary: Request to join a private community
+ *     tags: [Communities]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       201: { description: Join request created }
+ *       400: { description: Public community or already a member }
+ */
+router.post('/:name/join-request', requestToJoin);
+
+/**
+ * @openapi
+ * /communities/{name}/join-requests:
+ *   get:
+ *     summary: List pending join requests (moderator only)
+ *     tags: [Moderation]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: Pending requests returned }
+ */
+router.get('/:name/join-requests', requireCommunityModerator, getJoinRequests);
+
+/**
+ * @openapi
+ * /communities/{name}/join-requests/{userId}:
+ *   patch:
+ *     summary: Approve or reject a join request (moderator only)
+ *     tags: [Moderation]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: Join request reviewed }
+ */
+router.patch('/:name/join-requests/:userId', requireCommunityModerator, reviewJoinRequest);
 
 /**
  * @openapi
