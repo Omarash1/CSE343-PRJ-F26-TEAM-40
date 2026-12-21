@@ -84,6 +84,13 @@ button:hover {
 .moderator-panel { margin-bottom: 16px; }
 .moderator-form, .moderator-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .moderator-form input { flex: 1; min-width: 0; }
+.panel-input { height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; }
+.panel-input:focus { outline: none; border-color: var(--text-muted); }
+.panel-input::placeholder { color: var(--text-muted); }
+.panel-note { font-size: 13px; margin: 8px 0 0; }
+.moderator-name { font-weight: 600; }
+.request-buttons { display: flex; gap: 8px; }
+.moderator-panel button:disabled { opacity: 0.6; cursor: default; }
 .moderator-row { justify-content: space-between; border-top: 1px solid var(--border); padding-top: 8px; }
 .eyebrow { color: var(--orange); font-weight: 700; margin: 0; }
 .empty-feed { min-height: 170px; text-align: center; padding-top: 48px; }
