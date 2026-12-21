@@ -13,7 +13,7 @@ const VALID_SORTS = ["hot", "new", "top"];
 //   Profile page:    <PostList author="shahd" />          (Member 1)
 //   Saved posts:     <PostList source="/posts/saved" sortable={false} />
 // The sort is kept in the URL (?sort=top&t=week), so refreshing or sharing keeps it.
-function PostList({ source = "/posts", feed, community, author, sortable = true, toolbarExtra = null, emptyText }) {
+function PostList({ source = "/posts", feed, community, author, sortable = true, toolbarExtra = null, emptyText, canModerate = false }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = VALID_SORTS.includes(searchParams.get("sort")) ? searchParams.get("sort") : "hot";
   const t = searchParams.get("t") || "day";
@@ -95,7 +95,12 @@ function PostList({ source = "/posts", feed, community, author, sortable = true,
       {posts.map((post) => (
         <Fragment key={post._id}>
           <hr className="post-divider" />
-          <PostCard post={post} showCommunity={!community} />
+          <PostCard
+            post={post}
+            showCommunity={!community}
+            canModerate={canModerate}
+            onRemoved={(id) => setPosts((current) => current.filter((item) => item._id !== id))}
+          />
         </Fragment>
       ))}
 
