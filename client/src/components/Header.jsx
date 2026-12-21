@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import SearchBar from "./SearchBar.jsx";
+import NotificationBell from "./NotificationBell.jsx";
+import { ChatIcon } from "./Icons.jsx";
 
 // Top bar: logo (everyone), search (Member 5), create community (Member 4),
-// log in / profile / log out (Member 1)
+// log in / profile / log out (Member 1), messages and the notification bell (Member 5)
 function Header({ user, setUser }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -44,7 +46,9 @@ function Header({ user, setUser }) {
         {user ? (
           <>
             <button className="create-button" onClick={() => setOpen(true)}>Create community</button>
-            <Link to={`/user/${user.username}`}>u/{user.username}</Link>
+            <Link to="/chat" className="header-icon" aria-label="Messages" title="Messages"><ChatIcon size={20} /></Link>
+            <NotificationBell key={user.id} />
+            <Link to={`/user/${user.username}`} className="header-user">u/{user.username}</Link>
             <button onClick={handleLogout}>Log Out</button>
           </>
         ) : (
