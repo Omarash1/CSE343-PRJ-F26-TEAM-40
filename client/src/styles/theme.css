@@ -285,6 +285,18 @@ button:hover {
   border-bottom: 2px solid var(--text);
 }
 
+/* Member 1: one comment in the profile's Comments tab */
+.user-comment {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.user-comment p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Member 1: bio box on the edit profile form */
 .profile-bio-input {
   border-radius: 16px;

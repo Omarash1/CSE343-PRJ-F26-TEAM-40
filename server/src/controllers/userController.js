@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const Comment = require("../models/Comment");
 
 function displayProfile(user) {
   return {
@@ -97,4 +98,35 @@ async function removeAvatar(req, res) {
   }
 }
 
-module.exports = { viewProfile, editProfile, uploadAvatar, removeAvatar };
+// The newest 50 comments of a user, for the Comments tab
+async function viewComments(req, res) {
+  try {
+    const user = await User.findOne({ username: req.params.username });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Each comment only stores the id of its post, so populate gets the post's
+    // title and its community's name. If "match" fails, we get null instead.
+    const comments = await Comment.find({ author: user._id, isDeleted: false, isRemoved: false })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .populate({
+        path: "post",
+        match: { isDeleted: false, isRemoved: false },
+        select: "title community",
+        populate: { path: "community", match: { isPrivate: { $ne: true } }, select: "name" },
+      });
+
+    // Skip comments on deleted posts and in private communities
+    const visible = comments.filter((comment) => comment.post && comment.post.community);
+
+    res.json({ comments: visible });
+  } catch (err) {
+    console.error("wont be able to view comments", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+module.exports = { viewProfile, viewComments, editProfile, uploadAvatar, removeAvatar };

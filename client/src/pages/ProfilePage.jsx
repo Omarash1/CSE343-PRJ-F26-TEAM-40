@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router";
 import { api } from "../api.js";
+import PostList from "../components/PostList.jsx";
+import UserComments from "../components/UserComments.jsx";
 
 function ProfilePage({ user }) {
   const { username } = useParams();
@@ -123,9 +125,9 @@ function ProfilePage({ user }) {
         </div>
 
         {tab === "posts" ? (
-          <p className="muted">u/{profile.username} hasn't posted yet</p>
+          <PostList author={profile.username} emptyText={`u/${profile.username} hasn't posted yet`} />
         ) : (
-          <p className="muted">u/{profile.username} hasn't commented yet</p>
+          <UserComments username={profile.username} />
         )}
       </div>
 
