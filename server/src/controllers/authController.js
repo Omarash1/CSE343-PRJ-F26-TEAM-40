@@ -116,13 +116,15 @@ async function googleLogin(req, res) {
     // Case A: signed in with Google before
     let user = await User.findOne({ googleId: sub });
 
-    // Case B: has a normal account with the same email → link it
+    // Case B: has a normal account with the same email → link it.
+    // We never checked who owns that email at sign up, so the old password is
+    // removed: only the real owner (proved by Google) can log in from now on.
     if (!user) {
-      user = await User.findOne({ email });
-      if (user) {
-        user.googleId = sub;
-        await user.save();
-      }
+      user = await User.findOneAndUpdate(
+        { email },
+        { $set: { googleId: sub }, $unset: { password: "" } },
+        { returnDocument: "after" }
+      );
     }
 
     // Case C: brand new → create a user (no password)

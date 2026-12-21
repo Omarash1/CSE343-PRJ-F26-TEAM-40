@@ -7,14 +7,15 @@
 const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout","/auth/google"];
 
 function send(path, options) {
+  const isForm = options.body instanceof FormData; // a file upload, not JSON
+
   return fetch("/api" + path, {
     method: options.method || "GET",
-    headers: { "Content-Type": "application/json", ...options.headers },
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    headers: isForm ? {} : { "Content-Type": "application/json", ...options.headers },
+    body: isForm ? options.body : options.body ? JSON.stringify(options.body) : undefined,
     credentials: "include",
   });
 }
-
 export async function api(path, options = {}) {
   let response = await send(path, options);
 

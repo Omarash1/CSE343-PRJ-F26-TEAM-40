@@ -1,6 +1,8 @@
 const express = require("express");
-const { viewProfile, editProfile } = require("../controllers/userController");
+const { viewProfile, editProfile, uploadAvatar, removeAvatar } = require("../controllers/userController");
 const { requireAuth } = require("../middleware/auth");
+const { uploadImage } = require("../middleware/upload");
+
 
 const router = express.Router();
 
@@ -44,5 +46,40 @@ router.get("/:username", viewProfile);
  *       401: { description: Not logged in }
  */
 router.put("/me", requireAuth, editProfile); 
+
+/**
+ * @openapi
+ * /users/me/avatar:
+ *   post:
+ *     summary: Upload your own profile photo (max 1 MB)
+ *     tags: [Users]
+ *     security: [{ cookieAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               avatar: { type: string, format: binary }
+ *     responses:
+ *       200: { description: The updated profile }
+ *       400: { description: No image, wrong type, or too big }
+ *       401: { description: Not logged in }
+ */
+router.post("/me/avatar", requireAuth, uploadImage, uploadAvatar);
+
+/**
+ * @openapi
+ * /users/me/avatar:
+ *   delete:
+ *     summary: Remove your own profile photo
+ *     tags: [Users]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: The updated profile }
+ *       401: { description: Not logged in }
+ */
+router.delete("/me/avatar", requireAuth, removeAvatar);
 
 module.exports = router;

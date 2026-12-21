@@ -12,6 +12,7 @@ function ProfilePage({ user }) {
   const [bio, setBio] = useState("");
   const [saveError, setSaveError] = useState("");
   const [tab, setTab] = useState("posts");
+  const [avatarError, setAvatarError] = useState("");
 
   useEffect(() => {
     api("/users/" + username)
@@ -46,6 +47,37 @@ function ProfilePage({ user }) {
     }
   }
 
+  async function handleAvatar(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = ""; // forget the choice, so the same photo can be picked again
+
+    setAvatarError("");
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    try {
+      const data = await api("/users/me/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      setProfile(data.user);
+    } catch (err) {
+      setAvatarError(err.message);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setAvatarError("");
+
+    try {
+      const data = await api("/users/me/avatar", { method: "DELETE" });
+      setProfile(data.user);
+    } catch (err) {
+      setAvatarError(err.message);
+    }
+  }
+
   const cakeDay = new Date(profile.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -56,15 +88,31 @@ function ProfilePage({ user }) {
     <div className="profile-page">
       <div>
         <div className="profile-top">
-          <div className="avatar">{profile.username[0].toUpperCase()}</div>
+          <div className="avatar">
+            {profile.avatarUrl ? (
+              <img className="avatar-img" src={profile.avatarUrl} alt="" />
+            ) : (
+              profile.username[0].toUpperCase()
+            )}
+          </div>
           <div>
             <h1 className="profile-name">{profile.displayName || profile.username}</h1>
             <p className="muted">u/{profile.username}</p>
+            {isMe && (
+              <label className="avatar-button">
+                Change photo
+                <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleAvatar} hidden />
+              </label>
+            )}
+            {isMe && profile.avatarUrl && (
+              <button onClick={handleRemoveAvatar}>Remove photo</button>
+            )}
+            {avatarError && <p className="error">{avatarError}</p>}
           </div>
         </div>
 
         <div className="profile-tabs">
-                    <span
+          <span
             className={tab === "posts" ? "tab active" : "tab"}
             onClick={() => setTab("posts")}
           >Posts</span>
@@ -74,7 +122,7 @@ function ProfilePage({ user }) {
           >Comments</span>
         </div>
 
-          {tab === "posts" ? (
+        {tab === "posts" ? (
           <p className="muted">u/{profile.username} hasn't posted yet</p>
         ) : (
           <p className="muted">u/{profile.username} hasn't commented yet</p>

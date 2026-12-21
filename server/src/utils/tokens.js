@@ -11,11 +11,13 @@ function setAuthCookies(res, userId) {
 
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
+    sameSite: "lax", // other websites can't send requests with this cookie
     maxAge: 15 * 60 * 1000, // 15 minutes
   });
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
+    sameSite: "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: "/api/auth",
   });
