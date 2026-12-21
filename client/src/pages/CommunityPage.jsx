@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api.js";
 import PostList from "../components/PostList.jsx";
-import { PlusIcon } from "../components/Icons.jsx";
+import { PlusIcon, LockIcon } from "../components/Icons.jsx";
 
 function CommunityPage({ user }) {
   const { name } = useParams();
@@ -99,11 +99,12 @@ function CommunityPage({ user }) {
   }
 
   async function requestJoin() {
+    if (!user) return navigate("/login"); // guests log in first
     setActionLoading(true);
     setActionError("");
     try {
       await api(`/communities/${name}/join-request`, { method: "POST" });
-      setActionError("Join request sent.");
+      setCommunity((current) => ({ ...current, hasPendingJoinRequest: true }));
     } catch (err) {
       setActionError(err.message);
     } finally {
@@ -150,7 +151,7 @@ function CommunityPage({ user }) {
     <section className="community-main">
       <div className="community-banner" />
       <div className="community-title-row">
-        <div><p className="eyebrow">r/{community.name}</p><h1>{community.name}</h1><p className="muted">{community.description || "A new community on reddit."}</p></div>
+        <div><p className="eyebrow">r/{community.name}{community.isPrivate && <span className="private-badge"><LockIcon size={12} /> Private</span>}</p><h1>{community.name}</h1><p className="muted">{community.description || "A new community on reddit."}</p></div>
         <div className="community-actions">
           {!community.isCreator && !community.isMember && community.isPrivate && <button disabled={actionLoading || community.hasPendingJoinRequest} className="primary" onClick={requestJoin}>{community.hasPendingJoinRequest ? "Request pending" : actionLoading ? "Working..." : "Request to join"}</button>}
           {!community.isCreator && (!community.isPrivate || community.isMember) && <button disabled={actionLoading} className={community.isMember ? "" : "primary"} onClick={toggleMembership}>{actionLoading ? "Working..." : community.isMember ? "Leave" : "Join"}</button>}
@@ -204,7 +205,14 @@ function CommunityPage({ user }) {
           toolbarExtra={<Link to={`/r/${community.name}/submit`} className="pill"><PlusIcon /> Create Post</Link>}
           emptyText={`No posts in r/${community.name} yet.`}
           canModerate={community.isModerator}
-        /> : <div className="card empty-feed"><h3>Private community</h3><p className="muted">Posts are visible after your join request is approved.</p></div>}
+        /> : <div className="locked-card">
+          <div className="locked-icon"><LockIcon size={30} /></div>
+          <h3>r/{community.name} is private</h3>
+          <p className="muted">Only approved members can see its posts. Ask to join and a moderator will review your request.</p>
+          {community.hasPendingJoinRequest
+            ? <p className="locked-pending">Request sent. You'll get in once a moderator approves it.</p>
+            : <button className="primary" disabled={actionLoading} onClick={requestJoin}>{!user ? "Log in to request" : actionLoading ? "Sending..." : "Request to join"}</button>}
+        </div>}
     </section>
     <aside className="community-sidebar card"><h3>About community</h3><p className="muted">{community.description || "No description yet."}</p><div className="stat"><strong>{community.memberCount}</strong><span>members</span></div><Link to="/" className="muted">Back to home</Link></aside>
   </div>;

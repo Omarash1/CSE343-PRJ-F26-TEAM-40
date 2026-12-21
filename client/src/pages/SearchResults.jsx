@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { LockIcon } from "../components/Icons.jsx";
 import "../styles/searchresults.css";
 
 const TABS = [
@@ -70,7 +71,14 @@ export default function SearchResults({ user }) {
             <Link to={item.type === "community" ? `/r/${item.name}` : `/user/${item.name}`}>
               {item.title}
             </Link>
+            {item.isPrivate && <span className="private-badge"><LockIcon size={12} /> Private</span>}
             <p>{item.content}</p>
+            {item.type === "community" && (
+              <p className="search-results__meta">
+                {item.memberCount} {item.memberCount === 1 ? "member" : "members"}
+                {item.isPrivate && " · Ask to join to see posts"}
+              </p>
+            )}
             {item.type === "user" && item.id !== user?.id && (
               <Link to={`/chat/${item.id}?name=${encodeURIComponent(item.name)}`}>Message</Link>
             )}

@@ -25,7 +25,7 @@ router.use((req, res, next) => (req.method === 'GET' ? optionalAuth(req, res, ne
  * @openapi
  * /communities:
  *   get:
- *     summary: List public communities and private communities the user joined
+ *     summary: List all communities (private ones too, without their posts)
  *     tags: [Communities]
  *     security: [{ cookieAuth: [] }]
  *     responses:

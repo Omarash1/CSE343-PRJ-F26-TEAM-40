@@ -25,3 +25,4 @@ export const TrashIcon = (p) => <Icon {...p}><path d="M4 6h12M8 6V4h4v2M5.5 6l.8
 export const PlusIcon = (p) => <Icon {...p}><path d="M10 4v12M4 10h12" /></Icon>;
 export const BellIcon = (p) => <Icon {...p}><path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 2h-13zM8.5 16.5a1.5 1.5 0 0 0 3 0" /></Icon>;
 export const ChatIcon = (p) => <Icon {...p}><path d="M4 4.5h12a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z" /></Icon>;
+export const LockIcon = (p) => <Icon {...p}><rect x="4.5" y="9" width="11" height="8" rx="1.5" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></Icon>;

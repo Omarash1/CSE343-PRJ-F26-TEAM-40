@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api.js";
+import { LockIcon } from "./Icons.jsx";
 
 function Sidebar({ user }) {
   const [communities, setCommunities] = useState([]);
@@ -21,7 +22,10 @@ function Sidebar({ user }) {
   const communityLinks = (items, emptyMessage) => items.length === 0
     ? <p className="muted sidebar-empty">{emptyMessage}</p>
     : items.map((community) => (
-      <Link className="community-link" to={`/r/${community.name}`} key={community._id}>r/{community.name}</Link>
+      <Link className="community-link" to={`/r/${community.name}`} key={community._id}>
+        r/{community.name}
+        {community.isPrivate && <LockIcon size={13} className="lock-mark" />}
+      </Link>
     ));
 
   return <aside className="sidebar card">
@@ -35,7 +39,7 @@ function Sidebar({ user }) {
     </div>
     <div className="sidebar-section">
       <h3>Private</h3>
-      {communityLinks(privateCommunities, "No joined private communities yet.")}
+      {communityLinks(privateCommunities, "No private communities yet.")}
     </div>
     </>}
   </aside>;

@@ -11,15 +11,16 @@ const SOURCES = {
   community: {
     collection: "communities",
     fields: ["name", "description"],
-    // hide private communities from search (field name must match Member 4's model)
-    extraFilter: { isPrivate: { $ne: true } },
-    projection: { name: 1, description: 1 },
+    // private communities are found too (like Reddit): the page asks to join, posts stay hidden
+    projection: { name: 1, description: 1, isPrivate: 1, memberCount: 1 },
     toResult: (d) => ({
       id: d._id.toString(),
       type: "community",
       name: d.name,
       title: "r/" + d.name,
       content: d.description || "",
+      isPrivate: Boolean(d.isPrivate),
+      memberCount: d.memberCount || 0,
     }),
   },
   user: {

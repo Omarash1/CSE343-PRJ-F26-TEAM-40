@@ -65,10 +65,11 @@ const createCommunity = async (req, res) => {
 
   res.status(201).json(communityResponse(community, req.user.id, true));
 };
+// Every community is listed, private ones too (like Reddit): anyone can find a private
+// community and ask to join. Only its posts are hidden from non-members.
 const getCommunities = async (req, res) => {
   const userId = req.user ? req.user.id : null; // null = guest
-  const filter = userId ? { $or: [{ isPrivate: { $ne: true } }, { members: userId }] } : { isPrivate: { $ne: true } };
-  const communities = await Community.find(filter).sort({ createdAt: -1 });
+  const communities = await Community.find({}).sort({ createdAt: -1 });
   res.json(communities.map((community) => communityResponse(community, userId)));
 };
 const getCommunityByName = async (req, res) => {
