@@ -11,12 +11,14 @@ function setAuthCookies(res, userId) {
 
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // only over https on the real site
     sameSite: "lax", // other websites can't send requests with this cookie
     maxAge: 15 * 60 * 1000, // 15 minutes
   });
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: "/api/auth",

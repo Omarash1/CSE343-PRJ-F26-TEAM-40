@@ -1,0 +1,9 @@
+{
+  "name": "reddit-clone",
+  "private": true,
+  "description": "CSE343 Fall 26 Team 40 - Reddit clone. These two scripts are what the hosting service runs.",
+  "scripts": {
+    "build": "npm install --prefix client && npm run build --prefix client && npm install --prefix server",
+    "start": "npm start --prefix server"
+  }
+}
