@@ -35,3 +35,9 @@ export async function api(path, options = {}) {
 
   return data;
 }
+
+// Sends a file (FormData) instead of JSON, e.g. an image for an image post (Member 2).
+// send() leaves out Content-Type for FormData, so the browser sets the multipart one.
+export function apiUpload(path, formData) {
+  return api(path, { method: "POST", body: formData });
+}

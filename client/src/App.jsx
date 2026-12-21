@@ -8,6 +8,9 @@ import HomePage from "./pages/HomePage.jsx";
 import SearchResults from "./pages/SearchResults.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+import CreatePostPage from "./pages/CreatePostPage.jsx";
+import PostPage from "./pages/PostPage.jsx";
+import SavedPostsPage from "./pages/SavedPostsPage.jsx";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -28,6 +31,11 @@ function App() {
           <Route path="/login" element={<LoginPage setUser={setUser} />} />
           <Route path="/register" element={<RegisterPage setUser={setUser} />} />
           <Route path="/user/:username" element={<ProfilePage user={user} />} />
+          {/* Member 2: posts */}
+          <Route path="/submit" element={<CreatePostPage />} />
+          <Route path="/r/:name/submit" element={<CreatePostPage />} />
+          <Route path="/r/:name/comments/:postId" element={<PostPage />} />
+          <Route path="/saved" element={<SavedPostsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
