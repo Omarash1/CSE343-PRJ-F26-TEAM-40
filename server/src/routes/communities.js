@@ -7,6 +7,7 @@ const {
   joinCommunity,
   leaveCommunity,
   addModerator,
+  addMember,
   removeModerator,
   updateCommunity,
   deleteCommunity,
@@ -125,12 +126,41 @@ router.delete('/:name/join', leaveCommunity);
  *             type: object
  *             required: [userId]
  *             properties:
- *               userId: { type: string }
+ *               userId: { type: string, description: A username or a user id }
  *     responses:
  *       200: { description: Moderator added }
  *       403: { description: Creator permission required }
  */
 router.post('/:name/moderators', addModerator);
+
+/**
+ * @openapi
+ * /communities/{name}/members:
+ *   post:
+ *     summary: Add a member by username (moderators only). This is how people get into a private community.
+ *     tags: [Moderation]
+ *     security: [{ cookieAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [username]
+ *             properties:
+ *               username: { type: string }
+ *     responses:
+ *       200: { description: Member added }
+ *       400: { description: Already a member, or no username }
+ *       403: { description: Moderator permission required }
+ *       404: { description: Community or user not found }
+ */
+router.post('/:name/members', requireCommunityModerator, addMember);
 
 /**
  * @openapi

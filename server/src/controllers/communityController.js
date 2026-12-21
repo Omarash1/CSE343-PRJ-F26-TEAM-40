@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Community = require('../models/Community');
 const Post = require('../models/Post');
+const User = require('../models/User');
 
 function toBoolean(value) {
   if (typeof value === 'string') return value.toLowerCase() === 'true';
@@ -68,8 +69,9 @@ const getCommunityByName = async (req, res) => {
 };
 
 const joinCommunity = async (req, res) => {
+  // Only public communities can be joined directly. A moderator adds people to a private one.
   const community = await Community.findOneAndUpdate(
-    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id } },
+    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id }, isPrivate: { $ne: true } },
     { $addToSet: { members: req.user.id }, $inc: { memberCount: 1 } },
     { new: true }
   );
@@ -79,7 +81,7 @@ const joinCommunity = async (req, res) => {
     if (!existing) return res.status(404).json({ message: 'Community not found.' });
     const alreadyMember = existing.members.some((member) => String(member) === String(req.user.id));
     if (existing.isPrivate && !alreadyMember) {
-      return res.status(403).json({ message: 'Private communities require approval to join.' });
+      return res.status(403).json({ message: 'This community is private. Ask a moderator to add you.' });
     }
     return res.status(200).json(communityResponse(existing, req.user.id));
   }
@@ -105,11 +107,15 @@ const leaveCommunity = async (req, res) => {
 };
 
 const addModerator = async (req, res) => {
-  if (!req.body.userId) {
-    return res.status(400).json({ message: 'User ID is required.' });
+  let userId = String(req.body.userId || '').trim();
+  if (!userId) {
+    return res.status(400).json({ message: 'Username or user ID is required.' });
   }
-  if (!mongoose.isValidObjectId(req.body.userId)) {
-    return res.status(400).json({ message: 'User ID must be a valid MongoDB ID.' });
+  // A username is easier to type than an id, so accept both
+  if (!mongoose.isValidObjectId(userId)) {
+    const user = await User.findOne({ username: userId });
+    if (!user) return res.status(404).json({ message: 'User not found.' });
+    userId = String(user._id);
   }
 
   const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
@@ -117,13 +123,13 @@ const addModerator = async (req, res) => {
   if (String(existing.creator) !== String(req.user.id)) {
     return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
   }
-  if (!existing.members.some((member) => String(member) === String(req.body.userId))) {
+  if (!existing.members.some((member) => String(member) === userId)) {
     return res.status(400).json({ message: 'User must join the community before becoming a moderator.' });
   }
 
   const community = await Community.findOneAndUpdate(
     { _id: existing._id },
-    { $addToSet: { moderators: req.body.userId } },
+    { $addToSet: { moderators: userId } },
     { new: true }
   );
   res.json(communityResponse(community, req.user.id, true));
@@ -189,7 +195,27 @@ const deleteCommunity = async (req, res) => {
   res.status(204).send();
 };
 
+// A moderator adds someone by username. This is how people get into a
+// private community, because they can't join it themselves.
+const addMember = async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  if (!username) return res.status(400).json({ message: 'Username is required.' });
+
+  const user = await User.findOne({ username });
+  if (!user) return res.status(404).json({ message: 'User not found.' });
+
+  const community = await Community.findOneAndUpdate(
+    { _id: req.community._id, members: { $ne: user._id } },
+    { $addToSet: { members: user._id }, $inc: { memberCount: 1 } },
+    { new: true }
+  );
+  if (!community) return res.status(400).json({ message: 'That user is already a member.' });
+
+  res.json(communityResponse(community, req.user.id, true));
+};
+
 module.exports = {
+  addMember,
   createCommunity,
   getCommunities,
   getCommunityByName,

@@ -13,6 +13,8 @@ function CommunityPage({ user }) {
   const [editDescription, setEditDescription] = useState("");
   const [editPrivate, setEditPrivate] = useState(false);
   const [moderatorId, setModeratorId] = useState("");
+  const [memberName, setMemberName] = useState("");
+  const [panelMessage, setPanelMessage] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -66,6 +68,20 @@ function CommunityPage({ user }) {
     setModeratorId("");
   }
 
+  // Moderators add people to the community by username (the only way into a private one)
+  async function addMember(event) {
+    event.preventDefault();
+    setPanelMessage("");
+    try {
+      const next = await api(`/communities/${name}/members`, { method: "POST", body: { username: memberName } });
+      setCommunity((current) => ({ ...current, memberCount: next.memberCount }));
+      setPanelMessage(`u/${memberName} was added.`);
+      setMemberName("");
+    } catch (err) {
+      setPanelMessage(err.message);
+    }
+  }
+
   async function removeModerator(userId) {
     const next = await api(`/communities/${name}/moderators/${userId}`, { method: "DELETE" });
     setCommunity((current) => ({ ...current, moderators: next.moderators }));
@@ -98,10 +114,18 @@ function CommunityPage({ user }) {
         <label className="checkbox"><input type="checkbox" checked={editPrivate} onChange={(event) => setEditPrivate(event.target.checked)} /> Private community</label>
         <button className="primary" type="submit">Save changes</button>
       </form>}
+      {community.isModerator && <section className="card moderator-panel">
+        <h2>Add a member</h2>
+        <form className="moderator-form" onSubmit={addMember}>
+          <input value={memberName} onChange={(event) => setMemberName(event.target.value)} placeholder="Username" required />
+          <button className="primary" type="submit">Add member</button>
+        </form>
+        {panelMessage && <p className="muted">{panelMessage}</p>}
+      </section>}
       {community.isCreator && <section className="card moderator-panel">
         <h2>Manage moderators</h2>
         <form className="moderator-form" onSubmit={addModerator}>
-          <input value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="User ID" required />
+          <input value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="Username or user ID" required />
           <button className="primary" type="submit">Add moderator</button>
         </form>
         {(community.moderators || []).map((userId) => <div className="moderator-row" key={userId}>
