@@ -72,8 +72,9 @@ const getCommunityByName = async (req, res) => {
   res.json(communityResponse(community, userId));
 };
 const joinCommunity = async (req, res) => {
+  // Only public communities can be joined directly. A private one needs an approved join request.
   const community = await Community.findOneAndUpdate(
-    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id } },
+    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id }, isPrivate: { $ne: true } },
     { $addToSet: { members: req.user.id }, $inc: { memberCount: 1 } },
     { new: true }
   );
