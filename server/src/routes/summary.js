@@ -6,7 +6,7 @@ const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
 
-const MIN_LENGTH = 50; // shorter posts are already short enough to read
+const MIN_LENGTH = 5; // a post needs at least a few characters
 const MAX_LENGTH = 8000;
 /**
  * @openapi
