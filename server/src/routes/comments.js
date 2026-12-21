@@ -64,8 +64,10 @@ router.get("/posts/:postId/comments", async (req, res) => {
  *             properties:
  *               body: { type: string, example: "Nice post!" }
  *               parentId: { type: string, description: "The comment you reply to. Leave it out for a top-level comment" }
+ *               requestId: { type: string, description: "Idempotency key: a random id made once per comment. Sending the same one again returns the first comment instead of saving a copy" }
  *     responses:
  *       201: { description: The new comment }
+ *       200: { description: Same requestId sent again - the comment that was already saved }
  *       400: { description: Empty comment, or the parent comment can't be replied to }
  *       401: { description: Not logged in }
  *       403: { description: Post in a private community you haven't joined }
@@ -74,6 +76,7 @@ router.get("/posts/:postId/comments", async (req, res) => {
 router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
   const body = typeof req.body.body === "string" ? req.body.body.trim() : "";
   const parentId = req.body.parentId || null;
+  const requestId = typeof req.body.requestId === "string" ? req.body.requestId.slice(0, 100) : undefined;
 
   if (!body) return res.status(400).json({ message: "Comment can't be empty" });
   if (body.length > 10000) return res.status(400).json({ message: "Comment is too long" });
@@ -98,7 +101,20 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
     }
   }
 
-  const comment = await Comment.create({ post: post._id, author: req.user.id, parent: parentId, body });
+  // Already saved with this requestId (the same comment sent twice)? Send that one back.
+  if (requestId) {
+    const saved = await findByRequestId(req.user.id, requestId);
+    if (saved) return res.status(200).json(saved);
+  }
+
+  let comment;
+  try {
+    comment = await Comment.create({ post: post._id, author: req.user.id, parent: parentId, body, requestId });
+  } catch (err) {
+    // 11000 = the unique index refused a copy: both requests arrived at the same moment
+    if (err.code === 11000 && requestId) return res.status(200).json(await findByRequestId(req.user.id, requestId));
+    throw err;
+  }
 
   // Member 2's post shows how many comments it has. $inc is atomic, so two comments
   // added at the same moment are both counted.
@@ -212,6 +228,12 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
 });
 
 // ---------- helpers ----------
+
+// The comment this author already sent with this requestId, ready to send back, or null
+async function findByRequestId(authorId, requestId) {
+  const comment = await Comment.findOne({ author: authorId, requestId }).populate("author", "username");
+  return comment ? { ...comment.toObject(), replies: [] } : null;
+}
 
 // Turns the flat list of comments into a tree: each comment gets a replies array.
 // 1. put every comment in an object by its id

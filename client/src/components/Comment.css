@@ -141,3 +141,26 @@
 .comment-sort option {
     background: var(--surface);
 }
+
+/* Buttons while a comment is being sent: greyed out, can't be clicked again */
+.comment-box-buttons button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* A comment you just posted flashes softly, so you see where it landed */
+.comment-new > .comment-header,
+.comment-new > .comment-content > .comment-body {
+    animation: just-posted 2s ease-out;
+    border-radius: 6px;
+}
+
+@keyframes just-posted {
+    from { background: rgba(255, 69, 0, 0.25); }
+    to   { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comment-new > .comment-header,
+    .comment-new > .comment-content > .comment-body { animation: none; }
+}

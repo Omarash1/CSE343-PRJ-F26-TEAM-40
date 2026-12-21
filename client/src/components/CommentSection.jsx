@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api.js";
 import Comment from "./Comment.jsx";
@@ -13,6 +13,12 @@ function CommentSection(props) {
     const [newCommentText, setNewCommentText] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [posting, setPosting] = useState(false); // true while the new comment is being sent
+    const [newId, setNewId] = useState(null);       // the comment we just added, shown highlighted
+
+    // Idempotency key for the comment being written. Clicking "Comment" twice sends the
+    // same key, so the server saves it once. A new key is made after it is posted.
+    const draftId = useRef(crypto.randomUUID());
 
     // Load the comments again when the post or the sort changes
     useEffect(() => {
@@ -28,23 +34,35 @@ function CommentSection(props) {
     }, [props.postId, sort]);
 
     async function handleNewComment() {
-        if (newCommentText.trim() === "") return;
+        if (newCommentText.trim() === "" || posting) return;
+        setPosting(true);
         setError("");
         try {
-            const newComment = await api(`/posts/${props.postId}/comments`, { method: "POST", body: { body: newCommentText } });
-            // newest first -> put it at the top, oldest first -> at the bottom
-            setComments((current) => (sort === "new" ? [newComment, ...current] : [...current, newComment]));
+            const newComment = await api(`/posts/${props.postId}/comments`, {
+                method: "POST",
+                body: { body: newCommentText, requestId: draftId.current },
+            });
+            // newest first -> put it at the top, oldest first -> at the bottom.
+            // If the server sent back one we already show (same key), don't add it again.
+            setComments((current) => {
+                if (current.some((c) => c._id === newComment._id)) return current;
+                return sort === "new" ? [newComment, ...current] : [...current, newComment];
+            });
+            setNewId(newComment._id);
             setNewCommentText("");
+            draftId.current = crypto.randomUUID();
         } catch (err) {
             setError(err.message);
         }
+        setPosting(false);
     }
 
     // These 3 are passed down to every <Comment>. If the server says no, the error is
     // thrown back to that comment, which shows it under itself.
-    async function handleReply(parentId, text) {
-        const newReply = await api(`/posts/${props.postId}/comments`, { method: "POST", body: { body: text, parentId } });
+    async function handleReply(parentId, text, requestId) {
+        const newReply = await api(`/posts/${props.postId}/comments`, { method: "POST", body: { body: text, parentId, requestId } });
         setComments((current) => addReplyToTree(current, parentId, newReply));
+        setNewId(newReply._id);
     }
 
     async function handleEdit(id, text) {
@@ -69,9 +87,12 @@ function CommentSection(props) {
                         onChange={(e) => setNewCommentText(e.target.value)}
                         placeholder="Join the conversation"
                         rows={3}
+                        disabled={posting}
                     ></textarea>
                     <div className="comment-box-buttons">
-                        <button className="primary" onClick={handleNewComment}>Comment</button>
+                        <button className="primary" onClick={handleNewComment} disabled={posting || newCommentText.trim() === ""}>
+                            {posting ? "Posting..." : "Comment"}
+                        </button>
                     </div>
                 </div>
             ) : (
@@ -98,6 +119,7 @@ function CommentSection(props) {
                     comment={comment}
                     myId={props.myId}
                     canModerate={canModerate}
+                    newId={newId}
                     onReply={handleReply}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
@@ -113,6 +135,8 @@ function CommentSection(props) {
 function addReplyToTree(list, parentId, newReply) {
     return list.map((comment) => {
         if (comment._id === parentId) {
+            // Already there (the same reply sent twice)? Keep the list as it is.
+            if (comment.replies.some((r) => r._id === newReply._id)) return comment;
             return { ...comment, replies: [...comment.replies, newReply] };
         }
         return { ...comment, replies: addReplyToTree(comment.replies, parentId, newReply) };
