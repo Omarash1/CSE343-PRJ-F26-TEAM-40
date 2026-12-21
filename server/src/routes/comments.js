@@ -5,6 +5,7 @@ const Comment = require("../models/Comment");
 const Post = require("../models/Post");
 const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
+const { createNotification } = require("../services/notifications"); // Member 5
 
 const router = express.Router();
 
@@ -86,8 +87,9 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
   }
 
   // A reply: the parent must be a comment on the SAME post, and still visible
+  let parent = null;
   if (parentId) {
-    const parent = mongoose.isValidObjectId(parentId) ? await Comment.findById(parentId) : null;
+    parent = mongoose.isValidObjectId(parentId) ? await Comment.findById(parentId) : null;
     if (!parent || !parent.post.equals(post._id)) {
       return res.status(400).json({ message: "The comment you reply to doesn't exist" });
     }
@@ -103,6 +105,20 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
   await Post.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
 
   await comment.populate("author", "username");
+
+  // Tell the person who gets the answer: the parent comment's author for a reply,
+  // the post's author for a top-level comment. createNotification skips yourself
+  // and never throws, so a failed notification can't break the comment.
+  await createNotification({
+    recipient: parent ? parent.author : post.author,
+    actor: req.user.id,
+    type: parent ? "reply" : "comment",
+    post: post._id,
+    text: parent
+      ? `u/${comment.author.username} replied to your comment`
+      : `u/${comment.author.username} commented on your post`,
+  });
+
   res.status(201).json({ ...comment.toObject(), replies: [] });
 });
 
