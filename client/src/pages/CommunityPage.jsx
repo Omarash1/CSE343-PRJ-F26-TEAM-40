@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../api.js";
+import PostList from "../components/PostList.jsx";
+import { PlusIcon } from "../components/Icons.jsx";
 
 function CommunityPage() {
   const { name } = useParams();
@@ -11,9 +13,11 @@ function CommunityPage() {
   const [editPrivate, setEditPrivate] = useState(false);
   const [moderatorId, setModeratorId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    api(`/communities/${name}`).then(setCommunity);
+    setError("");
+    api(`/communities/${name}`).then(setCommunity).catch((err) => setError(err.message));
   }, [name]);
 
   async function toggleMembership() {
@@ -65,6 +69,7 @@ function CommunityPage() {
     window.location.href = "/";
   }
 
+  if (error) return <div className="card"><p className="error">{error}</p></div>;
   if (!community) return <div className="card muted">Loading community...</div>;
 
   return <div className="community-layout">
@@ -95,7 +100,11 @@ function CommunityPage() {
           {String(userId) !== String(community.creator) && <button onClick={() => removeModerator(userId)}>Remove</button>}
         </div>)}
       </section>}
-      <div className="card empty-feed"><h2>Welcome to r/{community.name}</h2><p className="muted">Posts from this community will appear here.</p></div>
+      <PostList
+        community={community.name}
+        toolbarExtra={<Link to={`/r/${community.name}/submit`} className="pill"><PlusIcon /> Create Post</Link>}
+        emptyText={`No posts in r/${community.name} yet.`}
+      />
     </section>
     <aside className="community-sidebar card"><h3>About community</h3><p className="muted">{community.description || "No description yet."}</p><div className="stat"><strong>{community.memberCount}</strong><span>members</span></div><Link to="/" className="muted">Back to home</Link></aside>
   </div>;

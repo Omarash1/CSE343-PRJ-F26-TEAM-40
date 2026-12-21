@@ -2,15 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api.js";
 
-function Sidebar() {
+function Sidebar({ user }) {
   const [communities, setCommunities] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Load again after logging in or out (guests can't list communities)
   useEffect(() => {
     api("/communities")
       .then(setCommunities)
+      .catch(() => setCommunities([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   const joinedCommunities = communities.filter((community) => community.isMember);
   const publicCommunities = communities.filter((community) => !community.isPrivate);

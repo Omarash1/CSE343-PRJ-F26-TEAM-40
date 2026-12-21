@@ -151,6 +151,11 @@ button:hover {
   gap: 12px;
 }
 
+/* Keep "Create community" and "Log Out" on one line each */
+.header-right > * {
+  white-space: nowrap;
+}
+
 .login-button {
   background: var(--button-primary);
   color: white;
