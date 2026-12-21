@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const Community = require('../models/Community');
 const Post = require('../models/Post');
-const User = require('../models/User');
 
 function toBoolean(value) {
   if (typeof value === 'string') return value.toLowerCase() === 'true';
@@ -14,11 +13,21 @@ function communityResponse(community, userId, includeModerators = false) {
   const isCreator = String(community.creator) === String(userId);
   const isModerator = isCreator
     || (community.moderators || []).some((member) => String(member) === String(userId));
+  const hasPendingJoinRequest = Boolean(userId)
+    && (community.joinRequests || []).some((request) => String(request.user) === String(userId) && request.status === 'pending');
 
   delete data.members;
   if (!includeModerators && !isCreator) delete data.moderators;
+  delete data.joinRequests;
 
-  return { ...data, isMember, isModerator, isCreator };
+  return {
+    ...data,
+    isMember,
+    isModerator,
+    isCreator,
+    hasPendingJoinRequest,
+    canViewContent: !community.isPrivate || isMember,
+  };
 }
 
 const createCommunity = async (req, res) => {
@@ -59,19 +68,12 @@ const getCommunityByName = async (req, res) => {
   if (!community) {
     return res.status(404).json({ message: 'Community not found.' });
   }
-
-  const userId = req.user ? req.user.id : null; // null = guest
-  if (community.isPrivate && !community.members.some((member) => String(member) === String(userId))) {
-    return res.status(403).json({ message: 'You must join this private community to view it.' });
-  }
-
+  const userId = req.user ? req.user.id : null; 
   res.json(communityResponse(community, userId));
 };
-
 const joinCommunity = async (req, res) => {
-  // Only public communities can be joined directly. A moderator adds people to a private one.
   const community = await Community.findOneAndUpdate(
-    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id }, isPrivate: { $ne: true } },
+    { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id } },
     { $addToSet: { members: req.user.id }, $inc: { memberCount: 1 } },
     { new: true }
   );
@@ -81,11 +83,64 @@ const joinCommunity = async (req, res) => {
     if (!existing) return res.status(404).json({ message: 'Community not found.' });
     const alreadyMember = existing.members.some((member) => String(member) === String(req.user.id));
     if (existing.isPrivate && !alreadyMember) {
-      return res.status(403).json({ message: 'This community is private. Ask a moderator to add you.' });
+      return res.status(403).json({ message: 'Private communities require approval to join.' });
     }
     return res.status(200).json(communityResponse(existing, req.user.id));
   }
   res.json(communityResponse(community, req.user.id));
+};
+
+const requestToJoin = async (req, res) => {
+  const name = req.params.name.trim().toLowerCase();
+  const community = await Community.findOne({ name });
+  if (!community) return res.status(404).json({ message: 'Community not found.' });
+  if (!community.isPrivate) return res.status(400).json({ message: 'Public communities can be joined directly.' });
+  if (community.members.some((member) => String(member) === String(req.user.id))) {
+    return res.status(400).json({ message: 'You are already a member.' });
+  }
+
+  const pending = community.joinRequests.some((request) => String(request.user) === String(req.user.id) && request.status === 'pending');
+  if (pending) return res.json({ message: 'Join request is already pending.', status: 'pending' });
+
+  await Community.updateOne(
+    { _id: community._id },
+    { $push: { joinRequests: { user: req.user.id, status: 'pending' } } }
+  );
+  res.status(201).json({ message: 'Join request sent.', status: 'pending' });
+};
+
+const getJoinRequests = async (req, res) => {
+  const requests = await Community.findById(req.community._id)
+    .select('joinRequests')
+    .populate('joinRequests.user', 'username');
+  res.json((requests?.joinRequests || []).filter((request) => request.status === 'pending'));
+};
+
+const reviewJoinRequest = async (req, res) => {
+  const { status } = req.body || {};
+  if (!['approved', 'rejected'].includes(status)) {
+    return res.status(400).json({ message: 'Status must be approved or rejected.' });
+  }
+
+  const userId = req.params.userId;
+  const community = await Community.findOne({
+    _id: req.community._id,
+    joinRequests: { $elemMatch: { user: userId, status: 'pending' } },
+  });
+  if (!community) return res.status(404).json({ message: 'Pending join request not found.' });
+
+  const requestUpdate = { $set: { 'joinRequests.$.status': status, 'joinRequests.$.reviewedAt': new Date() } };
+  if (status === 'approved' && !community.members.some((member) => String(member) === String(userId))) {
+    requestUpdate.$addToSet = { members: userId };
+    requestUpdate.$inc = { memberCount: 1 };
+  }
+  const updated = await Community.findOneAndUpdate(
+    { _id: community._id, joinRequests: { $elemMatch: { user: userId, status: 'pending' } } },
+    requestUpdate,
+    { new: true }
+  );
+  if (!updated) return res.status(409).json({ message: 'Join request was already reviewed.' });
+  res.json({ message: `Join request ${status}.`, status });
 };
 
 const leaveCommunity = async (req, res) => {
@@ -107,15 +162,11 @@ const leaveCommunity = async (req, res) => {
 };
 
 const addModerator = async (req, res) => {
-  let userId = String(req.body.userId || '').trim();
-  if (!userId) {
-    return res.status(400).json({ message: 'Username or user ID is required.' });
+  if (!req.body.userId) {
+    return res.status(400).json({ message: 'User ID is required.' });
   }
-  // A username is easier to type than an id, so accept both
-  if (!mongoose.isValidObjectId(userId)) {
-    const user = await User.findOne({ username: userId });
-    if (!user) return res.status(404).json({ message: 'User not found.' });
-    userId = String(user._id);
+  if (!mongoose.isValidObjectId(req.body.userId)) {
+    return res.status(400).json({ message: 'User ID must be a valid MongoDB ID.' });
   }
 
   const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
@@ -123,13 +174,13 @@ const addModerator = async (req, res) => {
   if (String(existing.creator) !== String(req.user.id)) {
     return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
   }
-  if (!existing.members.some((member) => String(member) === userId)) {
+  if (!existing.members.some((member) => String(member) === String(req.body.userId))) {
     return res.status(400).json({ message: 'User must join the community before becoming a moderator.' });
   }
 
   const community = await Community.findOneAndUpdate(
     { _id: existing._id },
-    { $addToSet: { moderators: userId } },
+    { $addToSet: { moderators: req.body.userId } },
     { new: true }
   );
   res.json(communityResponse(community, req.user.id, true));
@@ -189,38 +240,19 @@ const deleteCommunity = async (req, res) => {
   });
 
   if (!community) return res.status(404).json({ message: 'Community not found.' });
-
-  // Its posts have no community any more, so hide them from every feed
   await Post.updateMany({ community: community._id }, { isRemoved: true });
   res.status(204).send();
 };
 
-// A moderator adds someone by username. This is how people get into a
-// private community, because they can't join it themselves.
-const addMember = async (req, res) => {
-  const username = String(req.body.username || '').trim();
-  if (!username) return res.status(400).json({ message: 'Username is required.' });
-
-  const user = await User.findOne({ username });
-  if (!user) return res.status(404).json({ message: 'User not found.' });
-
-  const community = await Community.findOneAndUpdate(
-    { _id: req.community._id, members: { $ne: user._id } },
-    { $addToSet: { members: user._id }, $inc: { memberCount: 1 } },
-    { new: true }
-  );
-  if (!community) return res.status(400).json({ message: 'That user is already a member.' });
-
-  res.json(communityResponse(community, req.user.id, true));
-};
-
 module.exports = {
-  addMember,
   createCommunity,
   getCommunities,
   getCommunityByName,
   joinCommunity,
   leaveCommunity,
+  requestToJoin,
+  getJoinRequests,
+  reviewJoinRequest,
   addModerator,
   removeModerator,
   updateCommunity,
