@@ -27,11 +27,17 @@ export async function api(path, options = {}) {
     }
   }
 
-  const data = await response.json().catch(() => null);
+  const data = response.status === 204 ? null : await response.json();
 
   if (!response.ok) {
     throw new Error(data?.message || `Request failed (${response.status})`);
   }
 
   return data;
+}
+
+// Sends a file (FormData) instead of JSON, e.g. an image for an image post (Member 2).
+// send() leaves out Content-Type for FormData, so the browser sets the multipart one.
+export function apiUpload(path, formData) {
+  return api(path, { method: "POST", body: formData });
 }

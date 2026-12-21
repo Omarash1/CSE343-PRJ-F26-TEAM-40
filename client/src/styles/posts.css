@@ -1,0 +1,566 @@
+/* Member 2: posts, feed, create post and post page.
+   Built to look like Reddit's current dark design.
+   Uses only the shared colors from theme.css. */
+
+/* ---------- Feed layout ---------- */
+.feed {
+  max-width: 756px;
+  margin: 0 auto;
+}
+
+.feed-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.post-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 16px;
+}
+
+.feed-status {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* ---------- One post in a list ---------- */
+.post-card {
+  padding: 8px 16px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.post-card:hover {
+  background: var(--surface);
+}
+
+.post-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.post-community {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.post-community:hover {
+  text-decoration: underline;
+}
+
+.post-author {
+  color: var(--text-muted);
+}
+
+.community-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.post-main {
+  display: flex;
+  gap: 16px;
+}
+
+.post-main-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-title {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.post-preview {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  opacity: 0.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 4; /* only the first 4 lines in the feed */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.post-domain {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--blue);
+}
+
+.post-domain:hover {
+  text-decoration: underline;
+}
+
+.post-link-thumb {
+  flex: none;
+  width: 140px;
+  height: 96px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+/* Image shown whole, centered on a blurred copy of itself */
+.post-image {
+  position: relative;
+  margin-top: 8px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  max-height: 540px;
+  background: #000;
+}
+
+.post-image-blur {
+  position: absolute;
+  inset: -20px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(24px) brightness(0.5);
+}
+
+.post-image img {
+  position: relative;
+  max-width: 100%;
+  max-height: 540px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---------- Pill buttons under a post ---------- */
+.post-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pill:hover {
+  background: var(--surface-hover);
+  filter: brightness(1.25);
+}
+
+.pill.icon-only {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.vote-pill {
+  padding: 0;
+  gap: 0;
+}
+
+.vote-pill:hover {
+  filter: none;
+  background: var(--button);
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+
+.icon-btn.upvote:hover {
+  background: var(--surface-hover);
+  color: var(--orange);
+}
+
+.icon-btn.downvote:hover {
+  background: var(--surface-hover);
+  color: var(--blue);
+}
+
+.vote-count {
+  min-width: 16px;
+  text-align: center;
+}
+
+/* "..." menu */
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 10;
+  min-width: 200px;
+  padding: 8px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+}
+
+.menu button:hover {
+  background: var(--surface-hover);
+}
+
+.menu button.danger {
+  color: var(--danger);
+}
+
+.small {
+  font-size: 12px;
+}
+
+/* ---------- Sort dropdown ---------- */
+.toolbar-spacer {
+  flex: 1;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sort-button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.menu-title {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.menu button.selected {
+  background: var(--surface-hover);
+}
+
+/* ---------- Loading spinner ---------- */
+.spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--border);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Create post page ---------- */
+.create-page {
+  max-width: 756px;
+  margin: 0 auto;
+}
+
+.create-page h1 {
+  font-size: 32px;
+  margin: 16px 0;
+}
+
+.community-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 8px;
+  border-radius: 999px;
+  background: var(--button);
+}
+
+.community-picker input {
+  width: 220px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+
+.tab:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--blue);
+}
+
+.field {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.field input,
+.field-box {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 16px;
+}
+
+.field input {
+  padding-right: 80px;
+  margin-bottom: 0;
+}
+
+.field input:focus,
+.field-box:focus {
+  border-color: var(--text-muted);
+}
+
+textarea.field-box {
+  resize: vertical;
+  min-height: 160px;
+}
+
+.counter {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 200px;
+  margin-bottom: 16px;
+  border: 1px dashed var(--text-muted);
+  border-radius: 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.dropzone.dragging {
+  border-color: var(--blue);
+  background: var(--surface);
+}
+
+.upload-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.upload-preview img {
+  max-width: 100%;
+  max-height: 400px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+
+.form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pill.primary {
+  background: var(--button-primary);
+  color: #fff;
+  padding: 0 20px;
+  font-size: 14px;
+  height: 40px;
+}
+
+.pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* ---------- Post page ---------- */
+.post-page {
+  max-width: 756px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+
+.post-page-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.post-page-title {
+  margin: 12px 0 8px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.post-body {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deleted-banner {
+  margin: 8px 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.edit-form {
+  margin: 8px 0;
+}
+
+.comments-area {
+  margin-top: 24px;
+}
+
+/* "Are you sure?" popup */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+}
+
+.dialog {
+  width: min(420px, 90vw);
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.form-buttons .pill {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+.page-title {
+  margin: 16px 16px 8px;
+  font-size: 24px;
+}

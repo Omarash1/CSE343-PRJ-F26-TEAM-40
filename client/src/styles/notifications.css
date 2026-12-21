@@ -1,0 +1,97 @@
+/* The notification bell and the Messages link in the header */
+
+.header-icon,
+.bell-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+
+.header-icon:hover,
+.bell-btn:hover {
+  background: var(--surface-hover);
+}
+
+.bell {
+  position: relative;
+}
+
+.bell-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bell-menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  max-height: 420px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  z-index: 20;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.bell-menu h3 {
+  margin: 4px 8px 8px;
+  font-size: 15px;
+}
+
+.bell-menu > p {
+  margin: 8px;
+  font-size: 14px;
+}
+
+.bell-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 8px;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: normal;
+}
+
+.bell-item:hover {
+  background: var(--surface-hover);
+}
+
+.bell-item .muted {
+  font-size: 12px;
+}
+
+/* unread ones get a small orange dot */
+.bell-item.unread span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+}

@@ -14,7 +14,6 @@ const options = {
     servers: [{ url: "http://localhost:5000/api" }],
     components: {
       securitySchemes: {
-        fakeUser: { type: "apiKey", in: "header", name: "x-user-id" },
         // Real login: the access token is sent automatically in an httpOnly cookie
         cookieAuth: { type: "apiKey", in: "cookie", name: "accessToken" },
       },
