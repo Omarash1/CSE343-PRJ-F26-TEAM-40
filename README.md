@@ -2,7 +2,7 @@
 
 A minimal Reddit clone built with the MERN stack (MongoDB, Express, React, Node).
 
-**Live site:** add the Railway link here after deploying (see [Deployment](#deployment)).
+**Live site:** https://reddit-clone-prj-f26-team-40.up.railway.app (hosted on Railway, see [Deployment](#deployment)). API docs: https://reddit-clone-prj-f26-team-40.up.railway.app/api/docs
 
 ## Project structure
 
