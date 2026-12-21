@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import { formatCount, timeAgo, domainOf } from "../utils/format.js";
-import { UpIcon, DownIcon, CommentIcon, ShareIcon, SaveIcon, MoreIcon, LinkIcon } from "./Icons.jsx";
+import { CommentIcon, ShareIcon, SaveIcon, MoreIcon, LinkIcon } from "./Icons.jsx";
+import VoteButtons from "./VoteButtons.jsx";
 import "../styles/posts.css";
 
 // The address of a post's own page, like Reddit: /r/gaming/comments/<id>
@@ -112,12 +113,7 @@ export function PostActions({ post, url, extraMenuItems }) {
 
   return (
     <div className="post-actions">
-      {/* Member 3 connects the arrows to their votes API */}
-      <div className="pill vote-pill">
-        <button className="icon-btn upvote" aria-label="Upvote"><UpIcon /></button>
-        <span className="vote-count">{formatCount(post.score)}</span>
-        <button className="icon-btn downvote" aria-label="Downvote"><DownIcon /></button>
-      </div>
+      <VoteButtons post={post} /> {/* Member 3 */}
 
       <Link to={url} className="pill">
         <CommentIcon /> {formatCount(post.commentCount)}
