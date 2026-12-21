@@ -6,8 +6,10 @@ const {
   getCommunityByName,
   joinCommunity,
   leaveCommunity,
+  requestToJoin,
+  getJoinRequests,
+  reviewJoinRequest,
   addModerator,
-  addMember,
   removeModerator,
   updateCommunity,
   deleteCommunity,
@@ -108,6 +110,43 @@ router.delete('/:name/join', leaveCommunity);
 
 /**
  * @openapi
+ * /communities/{name}/join-request:
+ *   post:
+ *     summary: Request to join a private community
+ *     tags: [Communities]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       201: { description: Join request created }
+ *       400: { description: Public community or already a member }
+ */
+router.post('/:name/join-request', requestToJoin);
+
+/**
+ * @openapi
+ * /communities/{name}/join-requests:
+ *   get:
+ *     summary: List pending join requests (moderator only)
+ *     tags: [Moderation]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: Pending requests returned }
+ */
+router.get('/:name/join-requests', requireCommunityModerator, getJoinRequests);
+
+/**
+ * @openapi
+ * /communities/{name}/join-requests/{userId}:
+ *   patch:
+ *     summary: Approve or reject a join request (moderator only)
+ *     tags: [Moderation]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: Join request reviewed }
+ */
+router.patch('/:name/join-requests/:userId', requireCommunityModerator, reviewJoinRequest);
+
+/**
+ * @openapi
  * /communities/{name}/moderators:
  *   post:
  *     summary: Add a moderator (creator only)
@@ -126,41 +165,12 @@ router.delete('/:name/join', leaveCommunity);
  *             type: object
  *             required: [userId]
  *             properties:
- *               userId: { type: string, description: A username or a user id }
+ *               userId: { type: string }
  *     responses:
  *       200: { description: Moderator added }
  *       403: { description: Creator permission required }
  */
 router.post('/:name/moderators', addModerator);
-
-/**
- * @openapi
- * /communities/{name}/members:
- *   post:
- *     summary: Add a member by username (moderators only). This is how people get into a private community.
- *     tags: [Moderation]
- *     security: [{ cookieAuth: [] }]
- *     parameters:
- *       - in: path
- *         name: name
- *         required: true
- *         schema: { type: string }
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [username]
- *             properties:
- *               username: { type: string }
- *     responses:
- *       200: { description: Member added }
- *       400: { description: Already a member, or no username }
- *       403: { description: Moderator permission required }
- *       404: { description: Community or user not found }
- */
-router.post('/:name/members', requireCommunityModerator, addMember);
 
 /**
  * @openapi

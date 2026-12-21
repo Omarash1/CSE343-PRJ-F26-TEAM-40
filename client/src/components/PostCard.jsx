@@ -6,14 +6,11 @@ import { CommentIcon, ShareIcon, SaveIcon, MoreIcon, LinkIcon } from "./Icons.js
 import VoteButtons from "./VoteButtons.jsx";
 import "../styles/posts.css";
 
-// The address of a post's own page, like Reddit: /r/gaming/comments/<id>
 export function postUrl(post) {
   return `/r/${post.community?.name ?? "unknown"}/comments/${post._id}`;
 }
 
-// One post in a list (home feed, community page, saved posts, search results).
-// Clicking anywhere on it opens the post page, except on its buttons and links.
-function PostCard({ post, showCommunity = true }) {
+function PostCard({ post, showCommunity = true, canModerate = false, onRemoved }) {
   const navigate = useNavigate();
   const url = postUrl(post);
 
@@ -50,12 +47,11 @@ function PostCard({ post, showCommunity = true }) {
 
       {post.type === "image" && post.imageUrl && <PostImage src={post.imageUrl} alt={post.title} />}
 
-      <PostActions post={post} url={url} />
+      <PostActions post={post} url={url} canModerate={canModerate || post.canModerate} onRemoved={onRemoved} />
     </article>
   );
 }
 
-// "r/gaming • 5 hr. ago" (+ "u/name" when the author's username is known)
 export function PostMeta({ post, showCommunity = true, showAuthor = !showCommunity }) {
   const name = post.community?.name;
   return (
@@ -76,7 +72,6 @@ export function PostMeta({ post, showCommunity = true, showAuthor = !showCommuni
   );
 }
 
-// An image post's picture: shown whole, on a blurred copy of itself (like Reddit)
 export function PostImage({ src, alt }) {
   const [broken, setBroken] = useState(false); // the file is missing on this server
 
@@ -90,13 +85,22 @@ export function PostImage({ src, alt }) {
   );
 }
 
-// The row of pill buttons under a post: votes, comments, share, and the "..." menu.
-// extraMenuItems(close) lets the post page add Edit / Delete to the menu.
-export function PostActions({ post, url, extraMenuItems }) {
+export function PostActions({ post, url, extraMenuItems, canModerate = false, onRemoved }) {
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(Boolean(post.isSaved));
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
+
+  async function removePost() {
+    if (!window.confirm("Remove this post from the community?")) return;
+    setError("");
+    try {
+      await api(`/posts/${post._id}`, { method: "DELETE" });
+      onRemoved?.(post._id);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function share() {
     await navigator.clipboard?.writeText(window.location.origin + url);
@@ -134,6 +138,7 @@ export function PostActions({ post, url, extraMenuItems }) {
         {menuOpen && (
           <div className="menu" onMouseLeave={() => setMenuOpen(false)}>
             <button onClick={toggleSave}><SaveIcon /> {saved ? "Remove from saved" : "Save"}</button>
+            {canModerate && !post.isDeleted && <button className="danger" onClick={() => { closeMenu(setMenuOpen); removePost(); }}>Remove post</button>}
             {extraMenuItems?.(() => setMenuOpen(false))}
           </div>
         )}
@@ -142,6 +147,10 @@ export function PostActions({ post, url, extraMenuItems }) {
       {error && <span className="error small">{error}</span>}
     </div>
   );
+}
+
+function closeMenu(setMenuOpen) {
+  setMenuOpen(false);
 }
 
 export default PostCard;

@@ -13,11 +13,10 @@ function CommunityPage({ user }) {
   const [editDescription, setEditDescription] = useState("");
   const [editPrivate, setEditPrivate] = useState(false);
   const [moderatorId, setModeratorId] = useState("");
-  const [memberName, setMemberName] = useState("");
-  const [panelMessage, setPanelMessage] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [joinRequests, setJoinRequests] = useState([]);
 
   useEffect(() => {
     setError("");
@@ -68,20 +67,6 @@ function CommunityPage({ user }) {
     setModeratorId("");
   }
 
-  // Moderators add people to the community by username (the only way into a private one)
-  async function addMember(event) {
-    event.preventDefault();
-    setPanelMessage("");
-    try {
-      const next = await api(`/communities/${name}/members`, { method: "POST", body: { username: memberName } });
-      setCommunity((current) => ({ ...current, memberCount: next.memberCount }));
-      setPanelMessage(`u/${memberName} was added.`);
-      setMemberName("");
-    } catch (err) {
-      setPanelMessage(err.message);
-    }
-  }
-
   async function removeModerator(userId) {
     const next = await api(`/communities/${name}/moderators/${userId}`, { method: "DELETE" });
     setCommunity((current) => ({ ...current, moderators: next.moderators }));
@@ -93,6 +78,32 @@ function CommunityPage({ user }) {
     window.location.href = "/";
   }
 
+  async function requestJoin() {
+    setActionLoading(true);
+    setActionError("");
+    try {
+      await api(`/communities/${name}/join-request`, { method: "POST" });
+      setActionError("Join request sent.");
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function loadJoinRequests() {
+    try {
+      setJoinRequests(await api(`/communities/${name}/join-requests`));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function reviewJoinRequest(userId, status) {
+    await api(`/communities/${name}/join-requests/${userId}`, { method: "PATCH", body: { status } });
+    setJoinRequests((current) => current.filter((request) => String(request.user?._id || request.user) !== String(userId)));
+  }
+
   if (error) return <div className="card"><p className="error">{error}</p></div>;
   if (!community) return <div className="card muted">Loading community...</div>;
 
@@ -102,7 +113,8 @@ function CommunityPage({ user }) {
       <div className="community-title-row">
         <div><p className="eyebrow">r/{community.name}</p><h1>{community.name}</h1><p className="muted">{community.description || "A new community on reddit."}</p></div>
         <div className="community-actions">
-          {!community.isCreator && <button disabled={actionLoading} className={community.isMember ? "" : "primary"} onClick={toggleMembership}>{actionLoading ? "Working..." : community.isMember ? "Leave" : "Join"}</button>}
+          {!community.isCreator && !community.isMember && community.isPrivate && <button disabled={actionLoading || community.hasPendingJoinRequest} className="primary" onClick={requestJoin}>{community.hasPendingJoinRequest ? "Request pending" : actionLoading ? "Working..." : "Request to join"}</button>}
+          {!community.isCreator && (!community.isPrivate || community.isMember) && <button disabled={actionLoading} className={community.isMember ? "" : "primary"} onClick={toggleMembership}>{actionLoading ? "Working..." : community.isMember ? "Leave" : "Join"}</button>}
           {community.isModerator && <><button onClick={startEditing}>Edit</button><button className="danger-button" onClick={deleteCurrentCommunity}>Delete</button></>}
         </div>
         {actionError && <p className="error">{actionError}</p>}
@@ -114,18 +126,10 @@ function CommunityPage({ user }) {
         <label className="checkbox"><input type="checkbox" checked={editPrivate} onChange={(event) => setEditPrivate(event.target.checked)} /> Private community</label>
         <button className="primary" type="submit">Save changes</button>
       </form>}
-      {community.isModerator && <section className="card moderator-panel">
-        <h2>Add a member</h2>
-        <form className="moderator-form" onSubmit={addMember}>
-          <input value={memberName} onChange={(event) => setMemberName(event.target.value)} placeholder="Username" required />
-          <button className="primary" type="submit">Add member</button>
-        </form>
-        {panelMessage && <p className="muted">{panelMessage}</p>}
-      </section>}
       {community.isCreator && <section className="card moderator-panel">
         <h2>Manage moderators</h2>
         <form className="moderator-form" onSubmit={addModerator}>
-          <input value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="Username or user ID" required />
+          <input value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="User ID" required />
           <button className="primary" type="submit">Add moderator</button>
         </form>
         {(community.moderators || []).map((userId) => <div className="moderator-row" key={userId}>
@@ -133,11 +137,21 @@ function CommunityPage({ user }) {
           {String(userId) !== String(community.creator) && <button onClick={() => removeModerator(userId)}>Remove</button>}
         </div>)}
       </section>}
-      <PostList
-        community={community.name}
-        toolbarExtra={<Link to={`/r/${community.name}/submit`} className="pill"><PlusIcon /> Create Post</Link>}
-        emptyText={`No posts in r/${community.name} yet.`}
-      />
+      {community.isModerator && <section className="card moderator-panel">
+        <h2>Join requests</h2>
+        <button onClick={loadJoinRequests}>Load pending requests</button>
+        {joinRequests.map((request) => <div className="moderator-row" key={request._id}>
+          <span>{request.user?.username || request.user}</span>
+          <button onClick={() => reviewJoinRequest(request.user?._id || request.user, "approved")}>Approve</button>
+          <button onClick={() => reviewJoinRequest(request.user?._id || request.user, "rejected")}>Reject</button>
+        </div>)}
+      </section>}
+      {community.canViewContent ? <PostList
+          community={community.name}
+          toolbarExtra={<Link to={`/r/${community.name}/submit`} className="pill"><PlusIcon /> Create Post</Link>}
+          emptyText={`No posts in r/${community.name} yet.`}
+          canModerate={community.isModerator}
+        /> : <div className="card empty-feed"><h3>Private community</h3><p className="muted">Posts are visible after your join request is approved.</p></div>}
     </section>
     <aside className="community-sidebar card"><h3>About community</h3><p className="muted">{community.description || "No description yet."}</p><div className="stat"><strong>{community.memberCount}</strong><span>members</span></div><Link to="/" className="muted">Back to home</Link></aside>
   </div>;
