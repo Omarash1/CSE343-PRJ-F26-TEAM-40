@@ -1,4 +1,3 @@
-/* Member 3: the vote pill turns orange when you upvote and blue when you downvote, like Reddit */
 .vote-pill.upvoted,
 .vote-pill.upvoted:hover {
   background: var(--orange);

@@ -5,7 +5,7 @@ const Comment = require("../models/Comment");
 const Post = require("../models/Post");
 const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
-const { createNotification } = require("../services/notifications"); // Member 5
+const { createNotification } = require("../services/notifications");
 
 const router = express.Router();
 
@@ -34,13 +34,12 @@ router.get("/posts/:postId/comments", async (req, res) => {
     return res.status(403).json({ message: "This post is in a private community" });
   }
 
-  // new = newest first, old = oldest first
   const order = req.query.sort === "old" ? 1 : -1;
 
   const comments = await Comment.find({ post: post._id })
     .sort({ createdAt: order })
     .populate("author", "username")
-    .lean(); // plain objects, faster and easy to change
+    .lean();
 
   res.json({ comments: buildTree(comments), canModerate: isModerator(community, userId) });
 });
@@ -89,7 +88,7 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
     return res.status(403).json({ message: "This post is in a private community" });
   }
 
-  // A reply: the parent must be a comment on the SAME post, and still visible
+  // reply: parent must be on the same post and not deleted
   let parent = null;
   if (parentId) {
     parent = mongoose.isValidObjectId(parentId) ? await Comment.findById(parentId) : null;
@@ -101,7 +100,7 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
     }
   }
 
-  // Already saved with this requestId (the same comment sent twice)? Send that one back.
+  // same requestId sent again -> return the one we saved
   if (requestId) {
     const saved = await findByRequestId(req.user.id, requestId);
     if (saved) return res.status(200).json(saved);
@@ -111,20 +110,16 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
   try {
     comment = await Comment.create({ post: post._id, author: req.user.id, parent: parentId, body, requestId });
   } catch (err) {
-    // 11000 = the unique index refused a copy: both requests arrived at the same moment
+    // 11000 = duplicate key (both requests came at the same time)
     if (err.code === 11000 && requestId) return res.status(200).json(await findByRequestId(req.user.id, requestId));
     throw err;
   }
 
-  // Member 2's post shows how many comments it has. $inc is atomic, so two comments
-  // added at the same moment are both counted.
   await Post.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
 
   await comment.populate("author", "username");
 
-  // Tell the person who gets the answer: the parent comment's author for a reply,
-  // the post's author for a top-level comment. createNotification skips yourself
-  // and never throws, so a failed notification can't break the comment.
+  // notify the post author, or the parent comment's author for a reply
   await createNotification({
     recipient: parent ? parent.author : post.author,
     actor: req.user.id,
@@ -208,11 +203,10 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
   }
 
   if (comment.author.equals(req.user.id)) {
-    // The author deletes it: we don't keep their text
     comment.isDeleted = true;
     comment.body = "[deleted]";
   } else {
-    // Someone else: only a moderator of the post's community may remove it
+    // not the author -> has to be a mod
     const post = await Post.findById(comment.post);
     const community = post ? await Community.findById(post.community) : null;
     if (!isModerator(community, req.user.id)) {
@@ -227,18 +221,13 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
   res.json({ isDeleted: comment.isDeleted, isRemoved: comment.isRemoved });
 });
 
-// ---------- helpers ----------
-
-// The comment this author already sent with this requestId, ready to send back, or null
 async function findByRequestId(authorId, requestId) {
   const comment = await Comment.findOne({ author: authorId, requestId }).populate("author", "username");
   return comment ? { ...comment.toObject(), replies: [] } : null;
 }
 
-// Turns the flat list of comments into a tree: each comment gets a replies array.
-// 1. put every comment in an object by its id
-// 2. add each comment to its parent's replies (or to the top level if it has no parent)
-// The list is already sorted, so replies keep the same order.
+// flat list -> tree
+// first loop: map every comment by id, second loop: push each one into its parent's replies
 function buildTree(comments) {
   const byId = {};
   const topLevel = [];
@@ -259,16 +248,14 @@ function buildTree(comments) {
   return topLevel;
 }
 
-// A deleted or removed comment keeps its place (so its replies still show),
-// but we don't send its text or its author
+// keep deleted comments in the tree so their replies still show, but hide the text
 function hideIfDeleted(comment) {
   if (comment.isDeleted) return { ...comment, body: "[deleted]", author: null };
   if (comment.isRemoved) return { ...comment, body: "[removed]", author: null };
   return comment;
 }
 
-// The logged-in user's id from the login cookie, or null for a guest.
-// Reading comments doesn't need a login, so this never blocks the request.
+// user id from the cookie, or null for guests (reading comments doesn't need login)
 function readUserId(req) {
   try {
     return jwt.verify(req.cookies.accessToken, process.env.JWT_ACCESS_SECRET).userId;
@@ -289,13 +276,11 @@ async function findComment(id) {
   return Comment.findById(id);
 }
 
-// Private communities (Member 4) are only for their members
 function canSee(community, userId) {
   if (!community || !community.isPrivate) return true;
   return Boolean(userId) && community.members.some((member) => member.equals(userId));
 }
 
-// The creator and the moderators of a community can remove comments in it
 function isModerator(community, userId) {
   if (!community || !userId) return false;
   if (community.creator.equals(userId)) return true;

@@ -1,8 +1,7 @@
-// One-time script: moves post images that were saved as files (server/uploads/posts)
-// into MongoDB, so every teammate and the deployed site can see them.
-// Run it on the laptop that uploaded the images:  npm run move-images
+// moves old image files from server/uploads/posts into the db
+// run once on the laptop that has the files: npm run move-images
 require("dotenv").config();
-require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]); // same DNS fix as config/db.js
+require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]);
 
 const fs = require("fs");
 const path = require("path");

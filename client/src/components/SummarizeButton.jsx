@@ -16,7 +16,7 @@ export default function SummarizeButton({ postId }) {
       const data = await api(`/summary/${postId}`, { method: "POST" });
       setSummary(data.summary);
     } catch (err) {
-      if (err.message === "Not logged in") return navigate("/login"); // guests log in first
+      if (err.message === "Not logged in") return navigate("/login");
       setError(err.message);
     } finally {
       setLoading(false);

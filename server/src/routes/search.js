@@ -11,7 +11,6 @@ const SOURCES = {
   community: {
     collection: "communities",
     fields: ["name", "description"],
-    // private communities are found too (like Reddit): the page asks to join, posts stay hidden
     projection: { name: 1, description: 1, isPrivate: 1, memberCount: 1 },
     toResult: (d) => ({
       id: d._id.toString(),

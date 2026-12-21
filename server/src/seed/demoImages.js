@@ -1,5 +1,4 @@
-// Pictures for the demo image posts, drawn with SVG shapes (nothing is downloaded).
-// Each one is 1200 x 800. seedDemo.js saves them in the Image collection.
+// svg pictures for the demo image posts (1200x800)
 
 const W = 1200;
 const H = 800;
@@ -11,7 +10,6 @@ function svg(defs, body) {
 const grad = (id, a, b, vertical = true) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 
-// small random-looking stars, the same every time
 function stars(count, maxY) {
   let out = "";
   for (let i = 0; i < count; i++) {

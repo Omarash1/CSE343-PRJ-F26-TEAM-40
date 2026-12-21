@@ -72,7 +72,6 @@ function RegisterPage({ setUser }) {
         <button className="auth-button" type="submit">Continue</button>
       </form>
 
-      {/* Google's button only works when client/.env has VITE_GOOGLE_CLIENT_ID */}
       {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
         <>
           <p className="muted">or</p>

@@ -3,7 +3,6 @@ import { useParams, useSearchParams } from "react-router";
 import { api } from "../api.js";
 import "../styles/chat.css";
 
-// The logged-in user's id (Member 1's route), or null for a guest
 async function getMyId() {
   try {
     const data = await api("/auth/me");

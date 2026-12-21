@@ -5,8 +5,6 @@ import { formatCount } from "../utils/format.js";
 import { UpIcon, DownIcon } from "./Icons.jsx";
 import "../styles/votes.css";
 
-// The up/down arrows and the score of a post.
-// Click an arrow to vote, click the same arrow again to remove your vote.
 function VoteButtons(props) {
     const navigate = useNavigate();
     const [score, setScore] = useState(props.post.score);
@@ -17,18 +15,16 @@ function VoteButtons(props) {
         const oldScore = score;
         const oldVote = myVote;
 
-        // Show the change right away, before the server answers,
-        // so the click feels instant (HCI: feedback in under 0.1 s)
+        // update right away, don't wait for the server
         setScore(score - myVote + newVote);
         setMyVote(newVote);
 
         try {
             const data = await api(`/posts/${props.post._id}/vote`, { method: "PUT", body: { value: newVote } });
-            // The server's score is the real one (other people may have voted too)
             setScore(data.score);
             setMyVote(data.myVote);
         } catch (err) {
-            // It failed: put the old values back
+            // undo
             setScore(oldScore);
             setMyVote(oldVote);
             if (err.message === "Not logged in") navigate("/login");

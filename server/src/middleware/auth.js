@@ -19,14 +19,12 @@ function requireAuth(req, res, next) {
   }
 }
 
-// Like requireAuth, but never blocks: a logged-in user gets req.user, a guest still gets in.
-// For pages anyone can read (a community page), where we still want to know who is asking.
+// like requireAuth but guests can pass too
 function optionalAuth(req, res, next) {
   try {
     const data = jwt.verify(req.cookies.accessToken, process.env.JWT_ACCESS_SECRET);
     req.user = { id: data.userId };
   } catch (err) {
-    // no cookie or an expired one: continue as a guest
   }
   next();
 }

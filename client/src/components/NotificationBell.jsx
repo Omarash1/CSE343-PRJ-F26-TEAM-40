@@ -7,8 +7,6 @@ import { postUrl } from "./PostCard.jsx";
 import "../styles/notifications.css";
 
 
-// The bell in the header: a red count of unread notifications, and a list when clicked.
-// Uses Member 5's /api/notifications routes.
 function NotificationBell() {
     const navigate = useNavigate();
     const [unread, setUnread] = useState(0);
@@ -17,12 +15,12 @@ function NotificationBell() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    // Ask for the unread count now, then every 30 seconds
+    // check the unread count every 30s
     useEffect(() => {
         function loadCount() {
             api("/notifications/unread-count")
                 .then((data) => setUnread(data.unread))
-                .catch(() => {}); // the bell just stays as it is
+                .catch(() => {});
         }
         loadCount();
         const timer = setInterval(loadCount, 30000);
@@ -40,7 +38,6 @@ function NotificationBell() {
         try {
             const data = await api("/notifications?limit=10");
             setItems(data.notifications);
-            // Opening the list counts as reading them
             if (unread > 0) {
                 await api("/notifications/read", { method: "POST", body: {} });
                 setUnread(0);
@@ -51,7 +48,6 @@ function NotificationBell() {
         setLoading(false);
     }
 
-    // A comment or reply opens its post, a message opens the chat list
     async function openItem(item) {
         setOpen(false);
         if (item.type === "message") {

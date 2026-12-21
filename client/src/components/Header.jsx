@@ -5,8 +5,6 @@ import SearchBar from "./SearchBar.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import { ChatIcon } from "./Icons.jsx";
 
-// Top bar: logo (everyone), search (Member 5), create community (Member 4),
-// log in / profile / log out (Member 1), messages and the notification bell (Member 5)
 function Header({ user, setUser }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);

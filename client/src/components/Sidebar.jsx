@@ -7,7 +7,6 @@ function Sidebar({ user }) {
   const [communities, setCommunities] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Load again after logging in or out (guests can't list communities)
   useEffect(() => {
     api("/communities")
       .then(setCommunities)

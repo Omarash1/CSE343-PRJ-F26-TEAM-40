@@ -1,12 +1,10 @@
 const mongoose = require("mongoose");
 
-// One uploaded picture for an image post, stored in MongoDB itself.
-// Hosting services wipe the server's disk on every restart, so files saved
-// in a folder would disappear. The database keeps them. (Max 5 MB each.)
+// post images are saved in the db because railway deletes uploaded files on redeploy
 const imageSchema = new mongoose.Schema(
   {
-    data: { type: Buffer, required: true },          // the image bytes
-    contentType: { type: String, required: true },   // e.g. "image/png"
+    data: { type: Buffer, required: true },
+    contentType: { type: String, required: true },
     uploader: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true }

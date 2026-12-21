@@ -1,5 +1,3 @@
-/* The notification bell and the Messages link in the header */
-
 .header-icon,
 .bell-btn {
   position: relative;
@@ -85,7 +83,6 @@
   font-size: 12px;
 }
 
-/* unread ones get a small orange dot */
 .bell-item.unread span:first-child::before {
   content: "";
   display: inline-block;

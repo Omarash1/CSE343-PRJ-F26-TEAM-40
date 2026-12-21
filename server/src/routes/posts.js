@@ -8,7 +8,7 @@ const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
 const { hotScore } = require("../utils/hot");
 const { encodeCursor, decodeCursor } = require("../utils/cursor");
-const { addMyVotes } = require("../services/votes"); // Member 3: adds myVote to each post
+const { addMyVotes } = require("../services/votes");
 
 const router = express.Router();
 
@@ -18,12 +18,11 @@ const SORT_FIELDS = { new: "createdAt", top: "score", hot: "hotScore" };
 const TIME_RANGES = { hour: 1, day: 24, week: 24 * 7, month: 24 * 30, year: 24 * 365 };
 
 // ---------- Image upload (for image posts) ----------
-// Images are saved in MongoDB (models/Image.js) and served at /api/uploads/images/<id>.
-// A folder on the server would be wiped every time the hosting service restarts it.
+// images are saved in the db (see models/Image.js)
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
 const upload = multer({
-  storage: multer.memoryStorage(), // keep the file in memory, then save it to the database
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
   fileFilter: (req, file, cb) => cb(null, IMAGE_TYPES.includes(file.mimetype)), // skip anything that isn't an image
 });
@@ -293,7 +292,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
 
   const withSaved = await withSavedFlags([post], userIdOf(req));
   const [item] = await addMyVotes(withSaved, userIdOf(req));
-  item.canModerate = isModeratorOf(community, userIdOf(req)); // shows "Remove post" to moderators
+  item.canModerate = isModeratorOf(community, userIdOf(req));
   res.json(item);
 });
 
@@ -367,7 +366,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
   if (!post) return res.status(404).json({ message: "Post not found" });
 
   if (!post.author.equals(req.user.id)) {
-    // Not the author: a moderator of the community can still remove it (requirement 14)
+    // not the author, check if mod
     const community = await Community.findById(post.community).select("creator moderators");
     if (!isModeratorOf(community, req.user.id)) {
       return res.status(403).json({ message: "You can only delete your own posts" });
@@ -464,7 +463,6 @@ function isMemberOf(community, userId) {
   return Boolean(userId) && (community.members || []).some((id) => id.equals(userId));
 }
 
-// The creator and the moderators of a community can remove posts in it
 function isModeratorOf(community, userId) {
   if (!community || !userId) return false;
   if (community.creator && community.creator.equals(userId)) return true;

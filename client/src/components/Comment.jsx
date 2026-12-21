@@ -3,8 +3,6 @@ import { useRef, useState } from "react";
 import { timeAgo } from "../utils/format.js";
 
 
-// One comment and, inside it, all its replies.
-// It renders <Comment> again for each reply (recursion), so any depth works.
 function Comment(props) {
     const comment = props.comment;
     const [collapsed, setCollapsed] = useState(false);
@@ -13,14 +11,13 @@ function Comment(props) {
     const [editing, setEditing] = useState(false);
     const [editText, setEditText] = useState("");
     const [error, setError] = useState("");
-    const [sending, setSending] = useState(false); // true while a reply or an edit is being sent
+    const [sending, setSending] = useState(false);
     const replyId = useRef(crypto.randomUUID());    // idempotency key for the reply being written
 
     const isVisible = !comment.isDeleted && !comment.isRemoved;
     const isMine = isVisible && comment.author && comment.author._id === props.myId;
     const canRemove = isVisible && !isMine && props.canModerate;
 
-    // The parent (CommentSection) talks to the server. If it fails, we show the error here.
     async function run(action) {
         setError("");
         try {
@@ -40,7 +37,7 @@ function Comment(props) {
         if (ok) {
             setText("");
             setReplying(false);
-            replyId.current = crypto.randomUUID(); // the next reply is a new comment
+            replyId.current = crypto.randomUUID();
         }
     }
 

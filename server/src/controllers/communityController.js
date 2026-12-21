@@ -31,7 +31,7 @@ function communityResponse(community, userId, includeModerators = false) {
   };
 }
 
-// Replaces the moderator ids with { _id, username }, so the page can show names
+// moderator ids -> { _id, username }
 async function withModeratorNames(response) {
   if (!response.moderators) return response;
   const users = await User.find({ _id: { $in: response.moderators } }).select('username');
@@ -65,8 +65,7 @@ const createCommunity = async (req, res) => {
 
   res.status(201).json(communityResponse(community, req.user.id, true));
 };
-// Every community is listed, private ones too (like Reddit): anyone can find a private
-// community and ask to join. Only its posts are hidden from non-members.
+// private communities are listed too, only their posts are hidden
 const getCommunities = async (req, res) => {
   const userId = req.user ? req.user.id : null; // null = guest
   const communities = await Community.find({}).sort({ createdAt: -1 });
@@ -83,7 +82,7 @@ const getCommunityByName = async (req, res) => {
   res.json(await withModeratorNames(communityResponse(community, userId)));
 };
 const joinCommunity = async (req, res) => {
-  // Only public communities can be joined directly. A private one needs an approved join request.
+  // private ones need a join request
   const community = await Community.findOneAndUpdate(
     { name: req.params.name.trim().toLowerCase(), members: { $ne: req.user.id }, isPrivate: { $ne: true } },
     { $addToSet: { members: req.user.id }, $inc: { memberCount: 1 } },
@@ -178,7 +177,7 @@ const addModerator = async (req, res) => {
   if (!userId) {
     return res.status(400).json({ message: 'Username is required.' });
   }
-  // A username is easier to type than an id, so accept both
+  // accept a username or an id
   if (!mongoose.isValidObjectId(userId)) {
     const user = await User.findOne({ username: userId });
     if (!user) return res.status(404).json({ message: `There is no user called u/${userId}.` });

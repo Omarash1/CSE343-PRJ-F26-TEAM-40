@@ -117,7 +117,7 @@ button:hover {
 
 
 .page {
-  width: 100%; /* fill the grid column, so pages don't change width with their content */
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 16px;
@@ -155,7 +155,6 @@ button:hover {
   gap: 12px;
 }
 
-/* Keep "Create community" and "Log Out" on one line each */
 .header-right > * {
   white-space: nowrap;
 }
@@ -305,7 +304,6 @@ button:hover {
   font-family: inherit;
 }
 
-/* Private communities: a lock badge, and a locked card instead of the posts */
 .private-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--button); color: var(--text-muted); font-size: 12px; font-weight: 700; vertical-align: middle; }
 .community-link .lock-mark { margin-left: 6px; color: var(--text-muted); vertical-align: -1px; display: inline; }
 .community-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -315,12 +313,11 @@ button:hover {
 .locked-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: var(--button); color: var(--text); }
 .locked-pending { color: var(--text); font-weight: 600; }
 
-/* Phones. Kept at the end of the file so these rules win over the ones above. */
+/* phones (keep at the end) */
 @media (max-width: 760px) {
   .app-shell { display: block; }
   .sidebar { display: none; }
 
-  /* Phone header: logo, search, messages, bell, log out. The rest has no room. */
   .header { padding: 0 8px; gap: 4px; }
   .header .search-bar { margin: 0 4px; min-width: 0; flex: 1; }
   .header-right { gap: 4px; }

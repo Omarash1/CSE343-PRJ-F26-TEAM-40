@@ -91,14 +91,14 @@ function PostPage() {
             />
           )}
 
-          <SummarizeButton postId={post._id} /> {/* Member 5: AI summary */}
+          <SummarizeButton postId={post._id} />
 
           <PostActions post={post} url={postUrl(post)} extraMenuItems={ownerMenu} />
         </>
       )}
 
       <section id="comments" className="comments-area">
-        <CommentSection postId={post._id} myId={myId} /> {/* Member 3 */}
+        <CommentSection postId={post._id} myId={myId} />
       </section>
 
       {confirmDelete && (

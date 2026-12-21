@@ -22,7 +22,7 @@ router.get("/:id", async (req, res) => {
   const image = await Image.findById(req.params.id);
   if (!image) return res.status(404).json({ message: "Image not found" });
 
-  // An image never changes, so the browser can keep it for a year
+  // images never change so cache them
   res.set("Cache-Control", "public, max-age=31536000, immutable");
   res.type(image.contentType).send(image.data);
 });

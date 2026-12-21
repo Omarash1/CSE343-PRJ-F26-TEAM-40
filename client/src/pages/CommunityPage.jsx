@@ -30,7 +30,7 @@ function CommunityPage({ user }) {
   }, [name]);
 
   async function toggleMembership() {
-    if (!user) return navigate("/login"); // guests log in first
+    if (!user) return navigate("/login");
     setActionLoading(true);
     setActionError("");
     const path = `/communities/${name}/join`;
@@ -99,7 +99,7 @@ function CommunityPage({ user }) {
   }
 
   async function requestJoin() {
-    if (!user) return navigate("/login"); // guests log in first
+    if (!user) return navigate("/login");
     setActionLoading(true);
     setActionError("");
     try {

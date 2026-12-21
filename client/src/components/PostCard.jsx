@@ -73,7 +73,7 @@ export function PostMeta({ post, showCommunity = true, showAuthor = !showCommuni
 }
 
 export function PostImage({ src, alt }) {
-  const [broken, setBroken] = useState(false); // the file is missing on this server
+  const [broken, setBroken] = useState(false);
 
   if (broken) return <div className="post-image post-image-missing">Image not available</div>;
 
@@ -121,7 +121,7 @@ export function PostActions({ post, url, extraMenuItems, canModerate = false, on
 
   return (
     <div className="post-actions">
-      <VoteButtons post={post} /> {/* Member 3 */}
+      <VoteButtons post={post} />
 
       <Link to={url} className="pill">
         <CommentIcon /> {formatCount(post.commentCount)}

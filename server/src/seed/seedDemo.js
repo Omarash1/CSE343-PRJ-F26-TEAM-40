@@ -1,17 +1,9 @@
-// Fills the site with demo content so it looks alive: 8 communities, 32 users,
-// 42 posts (text, link and image), 100 comments in threads, and votes.
-// All of it is made up (see demoContent.js and demoImages.js).
-//
-//   npm run seed:demo          -> adds the demo data (only if it isn't there yet)
-//   npm run seed:demo:remove   -> removes only the demo data
-//
-// Demo users have emails ending in @demo-seed.example, which is how the script
-// finds everything it added. Real users, their posts and their chats are never touched.
-// Careful: removing the demo data also removes what real users did ON it
-// (their comments and votes on demo posts, chats with demo users).
-// To log in as a demo user, set DEMO_PASSWORD in server/.env before seeding.
+// demo data so the site doesn't look empty
+// npm run seed:demo / npm run seed:demo:remove
+// demo users have emails ending in @demo-seed.example, that's how we find them to remove
+// set DEMO_PASSWORD in .env if you want to log in as one
 require("dotenv").config();
-require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]); // same DNS fix as config/db.js
+require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]);
 
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -30,8 +22,7 @@ const DEMO_EMAIL = "@demo-seed.example";
 const HOUR = 60 * 60 * 1000;
 const now = Date.now();
 
-// A random number generator that gives the same numbers every run (seeded),
-// so the votes and dates look the same each time you seed.
+// seeded random so every run gives the same votes
 function makeRandom(seed) {
   return function () {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -79,7 +70,7 @@ async function addDemo() {
   });
   await User.collection.insertMany(userDocs);
 
-  // ---- communities: the creator is whoever writes there first, members are everyone active there + some others ----
+  // ---- communities ----
   const communityId = {};
   const communityDocs = communities.map((c, i) => {
     const _id = new mongoose.Types.ObjectId();
@@ -121,7 +112,6 @@ async function addDemo() {
     const _id = new mongoose.Types.ObjectId();
     const created = new Date(now - p.hours * HOUR);
 
-    // Comments: every reply points to its parent, a few minutes after it
     let count = 0;
     let minutes = 5;
     const addComments = (list, parent) => {
@@ -136,7 +126,7 @@ async function addDemo() {
     };
     addComments(p.comments, null);
 
-    // Votes: popular posts get more upvotes. The score is the sum of the saved votes.
+    // votes (score = sum of votes)
     let score = 0;
     for (const u of users) {
       if (u === p.by) continue;
@@ -149,7 +139,6 @@ async function addDemo() {
         score += value;
       }
     }
-    // the author upvotes their own post, like Reddit
     voteDocs.push({ _id: new mongoose.Types.ObjectId(), user: userId[p.by], post: _id, value: 1, createdAt: created, updatedAt: created });
     score += 1;
 
@@ -178,7 +167,6 @@ async function main() {
   if (process.argv.includes("--remove")) {
     await removeDemo();
   } else if (await User.exists({ email: { $regex: DEMO_EMAIL.replace(".", "\\.") + "$" } })) {
-    // Never replace it automatically: people may have commented on the demo posts since
     console.log("The demo data is already there, nothing was changed.");
     console.log("To start over, run: npm run seed:demo:remove  then  npm run seed:demo");
   } else {

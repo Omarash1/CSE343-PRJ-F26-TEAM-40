@@ -1,8 +1,6 @@
-// Demo content for the seed script (seedDemo.js). Everything here is made up:
-// the users, posts and comments are written for this project, not copied from anywhere.
-//
-// Posts:    { c: community, by: author, type, title, body, link, image, hours: how long ago, pop: 0..1 popularity, comments }
-// Comments: [author, text, [replies...]]
+// made up content for seedDemo.js
+// post: { c, by, type, title, body, link, image, hours (ago), pop (0-1), comments }
+// comment: [author, text, replies]
 
 const communities = [
   { name: "cairo", description: "Everything about life in Cairo: places, food, traffic and the weather." },
