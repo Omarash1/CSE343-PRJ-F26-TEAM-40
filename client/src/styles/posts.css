@@ -161,6 +161,13 @@
   display: block;
 }
 
+.post-image-missing {
+  padding: 48px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+  background: var(--surface);
+}
+
 /* ---------- Pill buttons under a post ---------- */
 .post-actions {
   display: flex;

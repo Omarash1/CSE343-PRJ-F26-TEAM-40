@@ -72,15 +72,19 @@ function RegisterPage({ setUser }) {
         <button className="auth-button" type="submit">Continue</button>
       </form>
 
-            <p className="muted">or</p>
-
-      <GoogleLogin
-        onSuccess={handleGoogle}
-        onError={() => setError("Google sign-in failed")}
-        theme="filled_black"
-        shape="pill"
-        text= "signup_with"
-      />
+      {/* Google's button only works when client/.env has VITE_GOOGLE_CLIENT_ID */}
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+        <>
+          <p className="muted">or</p>
+          <GoogleLogin
+            onSuccess={handleGoogle}
+            onError={() => setError("Google sign-in failed")}
+            theme="filled_black"
+            shape="pill"
+            text= "signup_with"
+          />
+        </>
+      )}
 
       <p className="muted">
         Already a redditor? <Link to="/login" className="auth-link">Log In</Link>
