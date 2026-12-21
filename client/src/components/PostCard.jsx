@@ -73,10 +73,14 @@ export function PostMeta({ post, showCommunity = true, showAuthor = !showCommuni
 }
 
 export function PostImage({ src, alt }) {
+  const [broken, setBroken] = useState(false); // the file is missing on this server
+
+  if (broken) return <div className="post-image post-image-missing">Image not available</div>;
+
   return (
     <div className="post-image">
       <div className="post-image-blur" style={{ backgroundImage: `url("${src}")` }} />
-      <img src={src} alt={alt} loading="lazy" />
+      <img src={src} alt={alt} loading="lazy" onError={() => setBroken(true)} />
     </div>
   );
 }

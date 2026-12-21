@@ -5,7 +5,7 @@ import App from "./App.jsx";
 import "./styles/theme.css";
 
 createRoot(document.getElementById("root")).render(
-  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ""}>
     <BrowserRouter>
       <App />
     </BrowserRouter>

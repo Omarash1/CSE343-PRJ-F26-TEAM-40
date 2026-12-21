@@ -33,7 +33,7 @@ Open http://localhost:5000/api/health to check it. The API docs (Swagger) are at
 | `CLIENT_URL` | `http://localhost:5173` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different long random strings. Make one with `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`. Without them, login doesn't work. |
 | `AI_API_KEY` | A Google Gemini key, for the AI summary |
-| `GOOGLE_CLIENT_ID` | For "Sign in with Google" (same value as `VITE_GOOGLE_CLIENT_ID` in `client/.env`) |
+| `GOOGLE_CLIENT_ID` | For "Sign in with Google". Ask Member 1 for it, and put the same value as `VITE_GOOGLE_CLIENT_ID` in `client/.env`. Without it the Google button is hidden. |
 
 **Client** (in a second terminal)
 ```bash
@@ -42,6 +42,8 @@ npm install
 npm run dev
 ```
 Open http://localhost:5173.
+
+**Old post images:** images uploaded before they were stored in the database are files on the uploader's laptop. Whoever uploaded them runs `npm run move-images` in `server/` once to move them into MongoDB.
 
 **Tests:** `npm run test:votes` in `server/` sends 50 votes to one post at the same time and checks the score is still right (about 2 minutes, uses a separate test database).
 
@@ -83,9 +85,11 @@ The free plan sleeps after 15 minutes without visits; the first visit after that
 | 1 | Omar Mohamed | Sign up, log in, log out (bcrypt passwords, JWT access + refresh tokens in httpOnly cookies, token rotation), Google sign-in, login rate limiting, viewing and editing profiles, avatar upload. Model: `User` |
 | 2 | Shahd Maged | Create post (text / image / link, image upload), feed (Hot / New / Top, cursor pagination, infinite scroll), post page, edit/delete own posts, saved posts. Models: `Post`, `SavedPost` ([schema](docs/schema-posts.md)) |
 | 3 | Omar Ashraf | Upvote/downvote (one vote per user, transaction + `$inc`, concurrent votes test), comments and nested replies, edit/delete own comments, moderator removal of comments, comment notifications, notification bell. Integrated all members' branches. Models: `Vote`, `Comment` ([schema](docs/schema-votes-comments.md)) |
-| 4 | Ali Elnahrawy | Communities (create, edit, delete), join/leave, private communities, moderators, community page, header and sidebar layout. Model: `Community` |
+| 4 | Ali Elnahrawy | Communities (create, edit, delete), join/leave, private communities with join requests, moderators, removing posts from the feed as a moderator, community page, header and sidebar layout. Model: `Community` |
 | 5 | Logy | Search (communities and people), AI post summary with Gemini (cached, refreshed after edits), chat between users, notifications. Models: `Summary`, `Message`, `Notification` |
 
 ## Features beyond the basic requirements
 
-Chat between users (bonus), notifications with a bell, Google sign-in, refresh tokens with rotation, login rate limiting, avatars, saved posts, image and link posts, Hot sorting and "Top of the day/week/…", infinite scroll, private communities with moderator-added members, multiple moderators per community, AI summaries cached and refreshed after edits, comment sorting and collapsible threads, a concurrent voting test, and a layout that works on phones.
+Chat between users (bonus), notifications with a bell, Google sign-in, refresh tokens with rotation, login rate limiting, avatars, saved posts, image and link posts, Hot sorting and "Top of the day/week/…", infinite scroll, private communities with join requests that moderators approve, multiple moderators per community, AI summaries cached and refreshed after edits, comment sorting and collapsible threads, a concurrent voting test, and a layout that works on phones.
+
+**Who built each one, and what to study for the discussion:** [docs/bonus-features.md](docs/bonus-features.md)
