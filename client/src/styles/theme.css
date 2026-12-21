@@ -178,6 +178,19 @@ button:hover {
   justify-content: center;
 }
 
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-button {
+  color: var(--orange);
+  cursor: pointer;
+  margin-right: 12px;
+}
+
 .profile-name {
   margin: 0;
   font-size: 24px;

@@ -51,4 +51,50 @@ async function editProfile(req, res) {
   }
 }
 
-module.exports = { viewProfile, editProfile };
+async function uploadAvatar(req, res) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Please choose a PNG, JPG or WEBP image" });
+    }
+
+    // Turn the photo into text so it fits in the avatarUrl field
+    const photo = req.file.buffer.toString("base64");
+    const avatarUrl = `data:${req.file.mimetype};base64,${photo}`;
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatarUrl },
+      { returnDocument: "after" }
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ user: displayProfile(user) });
+  } catch (err) {
+    console.error("wont be able to upload avatar", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+async function removeAvatar(req, res) {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatarUrl: "" },
+      { returnDocument: "after" }
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ user: displayProfile(user) });
+  } catch (err) {
+    console.error("wont be able to remove avatar", err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+}
+
+module.exports = { viewProfile, editProfile, uploadAvatar, removeAvatar };

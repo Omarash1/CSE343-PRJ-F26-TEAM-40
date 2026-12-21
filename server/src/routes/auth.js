@@ -1,10 +1,9 @@
 const express = require("express");
 const { register, login, getMe, logout, refresh, googleLogin } = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
+const { rateLimit } = require("express-rate-limit");
 
 const router = express.Router();
-const rateLimit = require("express-rate-limit");
-
 
 // Allow at most 5 login attempts per 15 minutes from the same IP
 const loginLimiter = rateLimit({
@@ -57,8 +56,9 @@ router.post("/register", register);
  *       200: { description: Logged in, cookies set }
  *       400: { description: Missing fields }
  *       401: { description: Wrong email/username or password }
+ *       429: { description: Too many login attempts }
  */
-router.post("/login",loginLimiter, login);
+router.post("/login", loginLimiter, login);
 
 /**
  * @openapi
