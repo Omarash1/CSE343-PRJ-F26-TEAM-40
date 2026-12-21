@@ -7,6 +7,43 @@ const { saveMessage, toDto } = require("../services/chat");
 const router = express.Router();
 
 // GET /api/chat/:userId?before=<message id>&limit=30  (conversation history)
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     Message:
+ *       type: object
+ *       properties:
+ *         id: { type: string }
+ *         sender: { type: string }
+ *         recipient: { type: string }
+ *         text: { type: string }
+ *         createdAt: { type: string, format: date-time }
+ * /chat/{userId}:
+ *   get:
+ *     tags: [Chat]
+ *     summary: Get conversation history
+ *     description: Returns messages between you and another user, oldest first.
+ *     parameters:
+ *       - { in: path, name: userId, required: true, schema: { type: string } }
+ *       - { in: header, name: x-user-id, required: true, schema: { type: string } }
+ *       - { in: query, name: before, description: Return messages older than this message id, schema: { type: string } }
+ *       - { in: query, name: limit, schema: { type: integer, default: 30, minimum: 1, maximum: 100 } }
+ *     responses:
+ *       200:
+ *         description: A page of messages
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 messages:
+ *                   type: array
+ *                   items: { $ref: '#/components/schemas/Message' }
+ *                 hasMore: { type: boolean }
+ *       400: { description: Invalid user id or before value }
+ *       401: { description: Not logged in or invalid user }
+ */
 router.get("/:userId", requireAuth, async (req, res) => {
   const me = req.user.id;
   const other = req.params.userId;
