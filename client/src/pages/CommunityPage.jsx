@@ -17,6 +17,12 @@ function CommunityPage({ user }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [joinRequests, setJoinRequests] = useState([]);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestsLoaded, setRequestsLoaded] = useState(false); // shows "No pending requests" only after a load
+  const [reviewing, setReviewing] = useState(null);             // { userId, status } while approving/rejecting
+  const [requestsMessage, setRequestsMessage] = useState("");
+  const [modSaving, setModSaving] = useState(false);
+  const [modMessage, setModMessage] = useState("");
 
   useEffect(() => {
     setError("");
@@ -59,17 +65,31 @@ function CommunityPage({ user }) {
 
   async function addModerator(event) {
     event.preventDefault();
-    const next = await api(`/communities/${name}/moderators`, {
-      method: "POST",
-      body: { userId: moderatorId },
-    });
-    setCommunity((current) => ({ ...current, moderators: next.moderators }));
-    setModeratorId("");
+    setModSaving(true);
+    setModMessage("");
+    try {
+      const next = await api(`/communities/${name}/moderators`, {
+        method: "POST",
+        body: { userId: moderatorId.trim() },
+      });
+      setCommunity((current) => ({ ...current, moderators: next.moderators }));
+      setModMessage(`u/${moderatorId.trim()} is now a moderator.`);
+      setModeratorId("");
+    } catch (err) {
+      setModMessage(err.message);
+    }
+    setModSaving(false);
   }
 
-  async function removeModerator(userId) {
-    const next = await api(`/communities/${name}/moderators/${userId}`, { method: "DELETE" });
-    setCommunity((current) => ({ ...current, moderators: next.moderators }));
+  async function removeModerator(moderator) {
+    setModMessage("");
+    try {
+      const next = await api(`/communities/${name}/moderators/${moderator._id}`, { method: "DELETE" });
+      setCommunity((current) => ({ ...current, moderators: next.moderators }));
+      setModMessage(`u/${moderator.username} is no longer a moderator.`);
+    } catch (err) {
+      setModMessage(err.message);
+    }
   }
 
   async function deleteCurrentCommunity() {
@@ -92,16 +112,35 @@ function CommunityPage({ user }) {
   }
 
   async function loadJoinRequests() {
+    setRequestsLoading(true);
+    setRequestsMessage("");
     try {
       setJoinRequests(await api(`/communities/${name}/join-requests`));
+      setRequestsLoaded(true);
     } catch (err) {
-      setActionError(err.message);
+      setRequestsMessage(err.message);
     }
+    setRequestsLoading(false);
   }
 
-  async function reviewJoinRequest(userId, status) {
-    await api(`/communities/${name}/join-requests/${userId}`, { method: "PATCH", body: { status } });
-    setJoinRequests((current) => current.filter((request) => String(request.user?._id || request.user) !== String(userId)));
+  async function reviewJoinRequest(request, status) {
+    const userId = request.user?._id || request.user;
+    const username = request.user?.username || "the user";
+    setReviewing({ userId, status });
+    setRequestsMessage("");
+    try {
+      await api(`/communities/${name}/join-requests/${userId}`, { method: "PATCH", body: { status } });
+      setJoinRequests((current) => current.filter((item) => String(item.user?._id || item.user) !== String(userId)));
+      if (status === "approved") {
+        setCommunity((current) => ({ ...current, memberCount: current.memberCount + 1 }));
+        setRequestsMessage(`u/${username} was approved and is now a member.`);
+      } else {
+        setRequestsMessage(`u/${username}'s request was rejected.`);
+      }
+    } catch (err) {
+      setRequestsMessage(err.message);
+    }
+    setReviewing(null);
   }
 
   if (error) return <div className="card"><p className="error">{error}</p></div>;
@@ -128,23 +167,37 @@ function CommunityPage({ user }) {
       </form>}
       {community.isCreator && <section className="card moderator-panel">
         <h2>Manage moderators</h2>
+        <p className="muted panel-note">Moderators can edit the community, remove posts and comments, and approve join requests. They must be members first.</p>
         <form className="moderator-form" onSubmit={addModerator}>
-          <input value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="User ID" required />
-          <button className="primary" type="submit">Add moderator</button>
+          <input className="panel-input" value={moderatorId} onChange={(event) => setModeratorId(event.target.value)} placeholder="Username" aria-label="Username of the new moderator" required disabled={modSaving} />
+          <button className="primary" type="submit" disabled={modSaving || !moderatorId.trim()}>{modSaving ? "Adding..." : "Add moderator"}</button>
         </form>
-        {(community.moderators || []).map((userId) => <div className="moderator-row" key={userId}>
-          <code>{userId}</code>
-          {String(userId) !== String(community.creator) && <button onClick={() => removeModerator(userId)}>Remove</button>}
+        {modMessage && <p className="muted panel-note">{modMessage}</p>}
+        {(community.moderators || []).map((moderator) => <div className="moderator-row" key={moderator._id || moderator}>
+          <span className="moderator-name">u/{moderator.username || moderator}</span>
+          {String(moderator._id || moderator) === String(community.creator)
+            ? <span className="muted panel-note">creator</span>
+            : <button onClick={() => removeModerator(moderator)}>Remove</button>}
         </div>)}
       </section>}
-      {community.isModerator && <section className="card moderator-panel">
+      {community.isModerator && community.isPrivate && <section className="card moderator-panel">
         <h2>Join requests</h2>
-        <button onClick={loadJoinRequests}>Load pending requests</button>
-        {joinRequests.map((request) => <div className="moderator-row" key={request._id}>
-          <span>{request.user?.username || request.user}</span>
-          <button onClick={() => reviewJoinRequest(request.user?._id || request.user, "approved")}>Approve</button>
-          <button onClick={() => reviewJoinRequest(request.user?._id || request.user, "rejected")}>Reject</button>
-        </div>)}
+        <button onClick={loadJoinRequests} disabled={requestsLoading}>
+          {requestsLoading ? "Loading..." : requestsLoaded ? "Refresh" : "Load pending requests"}
+        </button>
+        {requestsMessage && <p className="muted panel-note">{requestsMessage}</p>}
+        {requestsLoaded && !requestsLoading && joinRequests.length === 0 && <p className="muted panel-note">No pending requests right now.</p>}
+        {joinRequests.map((request) => {
+          const userId = request.user?._id || request.user;
+          const busy = reviewing && String(reviewing.userId) === String(userId);
+          return <div className="moderator-row" key={request._id}>
+            <span className="moderator-name">u/{request.user?.username || request.user}</span>
+            <span className="request-buttons">
+              <button className="primary" disabled={busy} onClick={() => reviewJoinRequest(request, "approved")}>{busy && reviewing.status === "approved" ? "Approving..." : "Approve"}</button>
+              <button disabled={busy} onClick={() => reviewJoinRequest(request, "rejected")}>{busy && reviewing.status === "rejected" ? "Rejecting..." : "Reject"}</button>
+            </span>
+          </div>;
+        })}
       </section>}
       {community.canViewContent ? <PostList
           community={community.name}

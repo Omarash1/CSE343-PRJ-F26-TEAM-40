@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Community = require('../models/Community');
 const Post = require('../models/Post');
+const User = require('../models/User');
 
 function toBoolean(value) {
   if (typeof value === 'string') return value.toLowerCase() === 'true';
@@ -28,6 +29,15 @@ function communityResponse(community, userId, includeModerators = false) {
     hasPendingJoinRequest,
     canViewContent: !community.isPrivate || isMember,
   };
+}
+
+// Replaces the moderator ids with { _id, username }, so the page can show names
+async function withModeratorNames(response) {
+  if (!response.moderators) return response;
+  const users = await User.find({ _id: { $in: response.moderators } }).select('username');
+  const names = {};
+  users.forEach((user) => { names[user._id] = user.username; });
+  return { ...response, moderators: response.moderators.map((id) => ({ _id: id, username: names[id] || 'unknown' })) };
 }
 
 const createCommunity = async (req, res) => {
@@ -68,8 +78,8 @@ const getCommunityByName = async (req, res) => {
   if (!community) {
     return res.status(404).json({ message: 'Community not found.' });
   }
-  const userId = req.user ? req.user.id : null; 
-  res.json(communityResponse(community, userId));
+  const userId = req.user ? req.user.id : null;
+  res.json(await withModeratorNames(communityResponse(community, userId)));
 };
 const joinCommunity = async (req, res) => {
   // Only public communities can be joined directly. A private one needs an approved join request.
@@ -163,11 +173,15 @@ const leaveCommunity = async (req, res) => {
 };
 
 const addModerator = async (req, res) => {
-  if (!req.body.userId) {
-    return res.status(400).json({ message: 'User ID is required.' });
+  let userId = String(req.body.userId || '').trim();
+  if (!userId) {
+    return res.status(400).json({ message: 'Username is required.' });
   }
-  if (!mongoose.isValidObjectId(req.body.userId)) {
-    return res.status(400).json({ message: 'User ID must be a valid MongoDB ID.' });
+  // A username is easier to type than an id, so accept both
+  if (!mongoose.isValidObjectId(userId)) {
+    const user = await User.findOne({ username: userId });
+    if (!user) return res.status(404).json({ message: `There is no user called u/${userId}.` });
+    userId = String(user._id);
   }
 
   const existing = await Community.findOne({ name: req.params.name.trim().toLowerCase() });
@@ -175,16 +189,19 @@ const addModerator = async (req, res) => {
   if (String(existing.creator) !== String(req.user.id)) {
     return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
   }
-  if (!existing.members.some((member) => String(member) === String(req.body.userId))) {
+  if (!existing.members.some((member) => String(member) === userId)) {
     return res.status(400).json({ message: 'User must join the community before becoming a moderator.' });
+  }
+  if ((existing.moderators || []).some((moderator) => String(moderator) === userId)) {
+    return res.status(400).json({ message: 'That user is already a moderator.' });
   }
 
   const community = await Community.findOneAndUpdate(
     { _id: existing._id },
-    { $addToSet: { moderators: req.body.userId } },
+    { $addToSet: { moderators: userId } },
     { new: true }
   );
-  res.json(communityResponse(community, req.user.id, true));
+  res.json(await withModeratorNames(communityResponse(community, req.user.id, true)));
 };
 
 const removeModerator = async (req, res) => {
@@ -200,7 +217,7 @@ const removeModerator = async (req, res) => {
     return res.status(403).json({ message: 'Only the community creator can manage moderators.' });
   }
 
-  res.json(communityResponse(community, req.user.id, true));
+  res.json(await withModeratorNames(communityResponse(community, req.user.id, true)));
 };
 
 const updateCommunity = async (req, res) => {

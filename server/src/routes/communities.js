@@ -165,7 +165,7 @@ router.patch('/:name/join-requests/:userId', requireCommunityModerator, reviewJo
  *             type: object
  *             required: [userId]
  *             properties:
- *               userId: { type: string }
+ *               userId: { type: string, description: A username or a user id }
  *     responses:
  *       200: { description: Moderator added }
  *       403: { description: Creator permission required }
