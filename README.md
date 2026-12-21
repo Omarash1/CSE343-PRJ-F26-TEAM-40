@@ -2,6 +2,8 @@
 
 A minimal Reddit clone built with the MERN stack (MongoDB, Express, React, Node).
 
+**Live site:** add the link here after deploying (see [Deployment](#deployment)).
+
 ## Project structure
 
 ```
@@ -12,18 +14,26 @@ docs/     Database schema diagram and other documentation
 
 ## Run it locally
 
-You need Node.js 20+ and a MongoDB Atlas connection string (ask the team for it).
+You need Node.js 20+ and the team's MongoDB Atlas connection string.
 
 **Server**
 ```bash
 cd server
 npm install
-cp .env.example .env     # then put the real MONGO_URI in .env
+cp .env.example .env     # then fill in the values (see below)
 npm run dev
 ```
 Open http://localhost:5000/api/health to check it. The API docs (Swagger) are at http://localhost:5000/api/docs.
 
-The concurrent voting test (sends 50 votes at the same time and checks the score) runs with `npm run test:votes` in `server/`.
+`server/.env` needs:
+
+| Name | What it is |
+|---|---|
+| `MONGO_URI` | The team's Atlas connection string |
+| `CLIENT_URL` | `http://localhost:5173` |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different long random strings. Make one with `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`. Without them, login doesn't work. |
+| `AI_API_KEY` | A Google Gemini key, for the AI summary |
+| `GOOGLE_CLIENT_ID` | For "Sign in with Google" (same value as `VITE_GOOGLE_CLIENT_ID` in `client/.env`) |
 
 **Client** (in a second terminal)
 ```bash
@@ -33,29 +43,49 @@ npm run dev
 ```
 Open http://localhost:5173.
 
+**Tests:** `npm run test:votes` in `server/` sends 50 votes to one post at the same time and checks the score is still right (about 2 minutes, uses a separate test database).
+
+## Deployment
+
+The whole site runs as **one** Node service: in production the Express server also sends the built React app, so the site and the API share one address and the login cookies just work. Images are stored in MongoDB, so nothing is lost when the host restarts.
+
+On [Render](https://render.com) (free):
+
+1. New → **Web Service** → connect this GitHub repo, branch `main`.
+2. **Build command:** `npm run build` — **Start command:** `npm start`
+3. **Environment variables:** `NODE_ENV=production`, `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `AI_API_KEY`, `CLIENT_URL=https://<your-app>.onrender.com`, and for Google sign-in `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`.
+4. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` (Render's address changes).
+5. For Google sign-in, add the Render address to **Authorized JavaScript origins** of the Google OAuth client.
+
+The free plan sleeps after 15 minutes without visits; the first visit after that takes about a minute.
+
 ## How we work
 
-- Everyone works on their **own branch** (`member1-auth`, `member2-posts`, ...) and **commits from their own GitHub account**.
-- Open a pull request into `main` every few days. Don't push directly to `main`.
+- Everyone works on their **own branch** and **commits from their own GitHub account**, then opens a pull request into `main`.
+- **Before you start working, update your branch:** `git checkout main`, `git pull`, then `git checkout <your-branch>` and `git merge main`.
 - Each member owns complete workflows (React page/components + API routes + Mongoose models).
-- Put your routes in `server/src/routes/<feature>.js`, your models in `server/src/models/<Model>.js`, and your pages/components in `client/src/pages` and `client/src/components`.
-- Document every endpoint you write with an `@openapi` comment above it (see `server/src/routes/health.js`). It then shows up in Swagger.
+- Routes go in `server/src/routes/<feature>.js`, models in `server/src/models/<Model>.js`, pages and components in `client/src/pages` and `client/src/components`.
+- Document every endpoint with an `@openapi` comment above it. It then shows up in Swagger.
 - Use the colors in `client/src/styles/theme.css` (`var(--surface)`, `var(--orange)`, ...), not hard-coded colors.
-- Until real login is done, protected routes use `requireAuth` from `server/src/middleware/auth.js`. Send the header `x-user-id: <a user id>` to act as that user.
+- Protected routes use `requireAuth` from `server/src/middleware/auth.js`: it reads the login cookie and sets `req.user.id`.
 
 ## Deliverables
 
-- [ ] Codebase on GitHub (this repo)
-- [ ] Database schema diagram → `docs/`
-- [ ] API documentation → Swagger at `/api/docs`
-- [ ] Contributions of each member → table below
+- [x] Codebase on GitHub (this repo)
+- [x] Database schema diagram → [docs/schema.md](docs/schema.md)
+- [x] API documentation → Swagger at `/api/docs`
+- [x] Contributions of each member → table below
 
 ## Team and contributions
 
 | Member | Name | Workflows owned |
 |---|---|---|
-| 1 | | Sign up / log in / log out, Google sign-in, profile, deployment |
+| 1 | Omar Mohamed | Sign up, log in, log out (bcrypt passwords, JWT access + refresh tokens in httpOnly cookies, token rotation), Google sign-in, login rate limiting, viewing and editing profiles, avatar upload. Model: `User` |
 | 2 | Shahd Maged | Create post (text / image / link, image upload), feed (Hot / New / Top, cursor pagination, infinite scroll), post page, edit/delete own posts, saved posts. Models: `Post`, `SavedPost` ([schema](docs/schema-posts.md)) |
-| 3 | | Upvote/downvote, comments + nested replies, edit/delete comments |
-| 4 | | Communities, join/leave, moderation, header and sidebar layout |
-| 5 | | Search, AI post summary, chat, notifications |
+| 3 | Omar Ashraf | Upvote/downvote (one vote per user, transaction + `$inc`, concurrent votes test), comments and nested replies, edit/delete own comments, moderator removal of comments, comment notifications, notification bell. Integrated all members' branches. Models: `Vote`, `Comment` ([schema](docs/schema-votes-comments.md)) |
+| 4 | Ali Elnahrawy | Communities (create, edit, delete), join/leave, private communities, moderators, community page, header and sidebar layout. Model: `Community` |
+| 5 | Logy | Search (communities and people), AI post summary with Gemini (cached, refreshed after edits), chat between users, notifications. Models: `Summary`, `Message`, `Notification` |
+
+## Features beyond the basic requirements
+
+Chat between users (bonus), notifications with a bell, Google sign-in, refresh tokens with rotation, login rate limiting, avatars, saved posts, image and link posts, Hot sorting and "Top of the day/week/…", infinite scroll, private communities with moderator-added members, multiple moderators per community, AI summaries cached and refreshed after edits, comment sorting and collapsible threads, a concurrent voting test, and a layout that works on phones.
