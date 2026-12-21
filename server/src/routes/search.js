@@ -11,6 +11,8 @@ const SOURCES = {
   community: {
     collection: "communities",
     fields: ["name", "description"],
+    // hide private communities from search (field name must match Member 4's model)
+    extraFilter: { isPrivate: { $ne: true } },
     projection: { name: 1, description: 1 },
     toResult: (d) => ({
       id: d._id.toString(),
@@ -115,7 +117,10 @@ router.get("/", async (req, res) => {
 
   const source = SOURCES[type];
   const regex = new RegExp(escapeRegex(q), "i");
-  const filter = { $or: source.fields.map((field) => ({ [field]: regex })) };
+  const filter = {
+    $or: source.fields.map((field) => ({ [field]: regex })),
+    ...(source.extraFilter || {}),
+  };
   const collection = mongoose.connection.db.collection(source.collection);
 
   const [docs, total] = await Promise.all([

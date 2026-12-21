@@ -24,7 +24,7 @@ export default function SummarizeButton({ postId }) {
     <div className="summarize">
       {!summary && (
         <button className="summarize__btn" onClick={handleClick} disabled={loading}>
-          {loading ? "Summarizing…" : "✨ Summarize"}
+          {loading ? "Summarizing…" : "Summarize"}
         </button>
       )}
 

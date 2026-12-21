@@ -7,6 +7,7 @@ const healthRoutes = require("./routes/health");// check if the server is alive
 const searchRoutes = require("./routes/search");
 const summaryRoutes = require("./routes/summary");
 const chatRoutes = require("./routes/chat");
+const notificationRoutes = require("./routes/notifications");
 const app = express();
 
 
@@ -25,6 +26,7 @@ app.use("/api/health", healthRoutes);
  app.use("/api/search", searchRoutes);           
 app.use("/api/summary", summaryRoutes);          // Member 5 
 app.use("/api/chat", chatRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
