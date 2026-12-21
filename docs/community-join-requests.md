@@ -1,6 +1,6 @@
 # Private-community join requests
 
-Private communities are visible only to members. Nobody can join one alone: a moderator adds members by username (`POST /api/communities/:name/members`). A future join-request flow could use these rules:
+Private communities show their posts only to members. Joining directly is refused; instead the flow below is implemented (`POST /:name/join-request`, `GET /:name/join-requests`, `PATCH /:name/join-requests/:userId`):
 
 1. A non-member submits `POST /api/communities/:name/requests`.
 2. The server stores one pending request per user and community.

@@ -42,6 +42,7 @@ erDiagram
         boolean isPrivate
         ObjectId_array members FK "Users"
         ObjectId_array moderators FK "Users"
+        array joinRequests "user, status pending|approved|rejected, requestedAt, reviewedAt"
         number memberCount
     }
 

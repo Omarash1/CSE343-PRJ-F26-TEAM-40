@@ -85,11 +85,11 @@ The free plan sleeps after 15 minutes without visits; the first visit after that
 | 1 | Omar Mohamed | Sign up, log in, log out (bcrypt passwords, JWT access + refresh tokens in httpOnly cookies, token rotation), Google sign-in, login rate limiting, viewing and editing profiles, avatar upload. Model: `User` |
 | 2 | Shahd Maged | Create post (text / image / link, image upload), feed (Hot / New / Top, cursor pagination, infinite scroll), post page, edit/delete own posts, saved posts. Models: `Post`, `SavedPost` ([schema](docs/schema-posts.md)) |
 | 3 | Omar Ashraf | Upvote/downvote (one vote per user, transaction + `$inc`, concurrent votes test), comments and nested replies, edit/delete own comments, moderator removal of comments, comment notifications, notification bell. Integrated all members' branches. Models: `Vote`, `Comment` ([schema](docs/schema-votes-comments.md)) |
-| 4 | Ali Elnahrawy | Communities (create, edit, delete), join/leave, private communities, moderators, community page, header and sidebar layout. Model: `Community` |
+| 4 | Ali Elnahrawy | Communities (create, edit, delete), join/leave, private communities with join requests, moderators, removing posts from the feed as a moderator, community page, header and sidebar layout. Model: `Community` |
 | 5 | Logy | Search (communities and people), AI post summary with Gemini (cached, refreshed after edits), chat between users, notifications. Models: `Summary`, `Message`, `Notification` |
 
 ## Features beyond the basic requirements
 
-Chat between users (bonus), notifications with a bell, Google sign-in, refresh tokens with rotation, login rate limiting, avatars, saved posts, image and link posts, Hot sorting and "Top of the day/week/…", infinite scroll, private communities with moderator-added members, multiple moderators per community, AI summaries cached and refreshed after edits, comment sorting and collapsible threads, a concurrent voting test, and a layout that works on phones.
+Chat between users (bonus), notifications with a bell, Google sign-in, refresh tokens with rotation, login rate limiting, avatars, saved posts, image and link posts, Hot sorting and "Top of the day/week/…", infinite scroll, private communities with join requests that moderators approve, multiple moderators per community, AI summaries cached and refreshed after edits, comment sorting and collapsible threads, a concurrent voting test, and a layout that works on phones.
 
 **Who built each one, and what to study for the discussion:** [docs/bonus-features.md](docs/bonus-features.md)
