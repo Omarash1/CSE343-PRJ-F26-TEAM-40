@@ -2,11 +2,13 @@
 // 42 posts (text, link and image), 100 comments in threads, and votes.
 // All of it is made up (see demoContent.js and demoImages.js).
 //
-//   npm run seed:demo          -> removes old demo data, then adds it fresh
+//   npm run seed:demo          -> adds the demo data (only if it isn't there yet)
 //   npm run seed:demo:remove   -> removes only the demo data
 //
 // Demo users have emails ending in @demo-seed.example, which is how the script
-// finds everything it added. Real users and their posts are never touched.
+// finds everything it added. Real users, their posts and their chats are never touched.
+// Careful: removing the demo data also removes what real users did ON it
+// (their comments and votes on demo posts, chats with demo users).
 // To log in as a demo user, set DEMO_PASSWORD in server/.env before seeding.
 require("dotenv").config();
 require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]); // same DNS fix as config/db.js
@@ -172,8 +174,17 @@ async function addDemo() {
 
 async function main() {
   await mongoose.connect(process.env.MONGO_URI);
-  await removeDemo();
-  if (!process.argv.includes("--remove")) await addDemo();
+
+  if (process.argv.includes("--remove")) {
+    await removeDemo();
+  } else if (await User.exists({ email: { $regex: DEMO_EMAIL.replace(".", "\\.") + "$" } })) {
+    // Never replace it automatically: people may have commented on the demo posts since
+    console.log("The demo data is already there, nothing was changed.");
+    console.log("To start over, run: npm run seed:demo:remove  then  npm run seed:demo");
+  } else {
+    await addDemo();
+  }
+
   await mongoose.disconnect();
 }
 

@@ -43,7 +43,7 @@ npm run dev
 ```
 Open http://localhost:5173.
 
-**Demo data:** `npm run seed:demo` in `server/` adds 8 communities, 32 users, 42 posts with drawn images, 100 comments in threads and votes, so the site looks alive. All of it is made up (`server/src/seed/demoContent.js`). `npm run seed:demo:remove` removes exactly that data and nothing else. The local site and the live site share one database, so seeding fills both.
+**Demo data:** `npm run seed:demo` in `server/` adds 8 communities, 32 users, 42 posts with drawn images, 100 comments in threads and votes, so the site looks alive. All of it is made up (`server/src/seed/demoContent.js`). It only adds: if the demo data is already there it changes nothing. `npm run seed:demo:remove` removes exactly that data (plus anything people did on it, like comments on demo posts) and nothing else. The local site and the live site share one database, so seeding fills both.
 
 **Old post images:** images uploaded before they were stored in the database are files on the uploader's laptop. Whoever uploaded them runs `npm run move-images` in `server/` once to move them into MongoDB.
 
