@@ -1,17 +1,33 @@
+import { api } from "./api.js";
+import { useState, useEffect } from "react";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 import { Routes, Route } from "react-router";
 import Header from "./components/Header.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import SearchResults from "./pages/SearchResults.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 
 function App() {
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    api("/auth/me")
+      .then((data) => setUser(data.user))
+      .catch(() => setUser(null));
+  }, []);
+
   return (
     <>
-      <Header />
+      <Header user={user} setUser={setUser} />
       <main className="page">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/search" element={<SearchResults />} />
+          <Route path="/login" element={<LoginPage setUser={setUser} />} />
+          <Route path="/register" element={<RegisterPage setUser={setUser} />} />
+          <Route path="/user/:username" element={<ProfilePage user={user} />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

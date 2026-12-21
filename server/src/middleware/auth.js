@@ -1,18 +1,22 @@
-// TEMPORARY fake auth so everyone can build their routes from day 1.
-// Member 1 replaces the body of this function with real JWT checking
-// (read the token from the httpOnly cookie, verify it, set req.user).
-// Other members only ever use `requireAuth` and `req.user`, so nothing else changes.
-//
-// For now: send a header `x-user-id: <a User _id>` from Postman / Swagger.
-function requireAuth(req, res, next) {
-  const userId = req.header("x-user-id");
+const jwt = require("jsonwebtoken");
 
-  if (!userId) {
+// Protects private routes. Reads the access token from the httpOnly cookie,
+// checks it, and sets req.user = { id } for the route that runs next.
+// Other members only use `requireAuth` and `req.user`.
+function requireAuth(req, res, next) {
+  const token = req.cookies.accessToken;
+
+  if (!token) {
     return res.status(401).json({ message: "Not logged in" });
   }
 
-  req.user = { id: userId };
-  next();
+  try {
+    const data = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+    req.user = { id: data.userId };
+    next();
+  } catch (err) {
+    return res.status(401).json({ message: "Invalid or expired token" });
+  }
 }
 
 module.exports = { requireAuth };
