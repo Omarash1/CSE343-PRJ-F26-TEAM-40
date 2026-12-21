@@ -5,6 +5,8 @@ import { getCurrentUserId } from "../utils/currentUser.js";
 import { domainOf } from "../utils/format.js";
 import { PostMeta, PostImage, PostActions, postUrl } from "../components/PostCard.jsx";
 import { BackIcon, EditIcon, TrashIcon } from "../components/Icons.jsx";
+import CommentSection from "../components/CommentSection.jsx";
+import SummarizeButton from "../components/SummarizeButton.jsx";
 import "../styles/posts.css";
 
 // One post's own page: /r/:name/comments/:postId
@@ -87,12 +89,15 @@ function PostPage() {
             />
           )}
 
+          <SummarizeButton postId={post._id} /> {/* Member 5: AI summary */}
+
           <PostActions post={post} url={postUrl(post)} extraMenuItems={ownerMenu} />
         </>
       )}
 
-      {/* Member 3: the comments section goes here, e.g. <CommentSection postId={post._id} /> */}
-      <section id="comments" className="comments-area" />
+      <section id="comments" className="comments-area">
+        <CommentSection postId={post._id} myId={myId} /> {/* Member 3 */}
+      </section>
 
       {confirmDelete && (
         <ConfirmDialog

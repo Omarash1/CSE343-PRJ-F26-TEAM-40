@@ -1,17 +1,143 @@
-.replies{
-    margin-left: 8px;
-    padding-left: 16px;
+/* Member 3: comments, styled like Reddit's comment threads */
+
+.comment-section {
+    margin-top: 16px;
+}
+
+.comment {
+    margin-top: 16px;
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.comment-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: white;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+}
+
+.comment-author {
+    font-weight: 600;
+}
+
+.collapse-btn {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* The thread line on the left, under the avatar */
+.comment-content {
+    margin-left: 38px;
+}
+
+.replies {
     border-left: 2px solid var(--border);
-
-    
+    padding-left: 12px;
 }
 
-.comment{
-    margin-top: 12px;
+.replies:hover {
+    border-left-color: var(--text-muted);
 }
 
-button {
+.comment-body {
+    margin: 6px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap; /* keep the line breaks the user typed */
+    overflow-wrap: anywhere;
+}
+
+.comment-actions button {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    margin-right: 4px;
+    border-radius: 999px;
     cursor: pointer;
-    margin-right: 6px;
-    
+}
+
+.comment-actions button:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+/* The "add a comment" / reply / edit box */
+.comment-box {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 12px;
+    margin: 8px 0;
+}
+
+.comment-box:focus-within {
+    border-color: var(--text-muted);
+}
+
+.comment-box textarea {
+    width: 100%;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    resize: vertical;
+    font: inherit;
+    font-size: 14px;
+}
+
+.comment-box textarea:focus {
+    outline: none;
+}
+
+.comment-box-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.comment-box-buttons button {
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.comment-box-buttons .primary {
+    background: var(--button-primary);
+    color: white;
+}
+
+.comment-sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    margin: 12px 0;
+}
+
+.comment-sort select {
+    background: transparent;
+    color: var(--text);
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.comment-sort option {
+    background: var(--surface);
 }
