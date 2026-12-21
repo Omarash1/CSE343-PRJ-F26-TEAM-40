@@ -44,15 +44,17 @@ function PostPage() {
     }
   }
 
-  // Edit and Delete appear in the "..." menu only for the author
-  const ownerMenu = isMine && !post.isDeleted
+  // Edit and Delete appear in the "..." menu only for the author.
+  // A moderator of the community gets "Remove post" instead (the server sends canModerate).
+  const canRemove = !isMine && post.canModerate;
+  const ownerMenu = (isMine || canRemove) && !post.isDeleted
     ? (close) => (
         <>
-          {post.type === "text" && (
+          {isMine && post.type === "text" && (
             <button onClick={() => { close(); setEditing(true); }}><EditIcon /> Edit post</button>
           )}
           <button className="danger" onClick={() => { close(); setConfirmDelete(true); }}>
-            <TrashIcon /> Delete
+            <TrashIcon /> {isMine ? "Delete" : "Remove post"}
           </button>
         </>
       )
@@ -101,9 +103,9 @@ function PostPage() {
 
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete post?"
-          text="Once you delete this post, it can't be restored."
-          confirmLabel="Yes, Delete"
+          title={isMine ? "Delete post?" : "Remove post?"}
+          text={isMine ? "Once you delete this post, it can't be restored." : "As a moderator, you are removing this post from the community."}
+          confirmLabel={isMine ? "Yes, Delete" : "Yes, Remove"}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={deletePost}
         />

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Community = require('../models/Community');
+const Post = require('../models/Post');
 
 function toBoolean(value) {
   if (typeof value === 'string') return value.toLowerCase() === 'true';
@@ -45,10 +46,10 @@ const createCommunity = async (req, res) => {
   res.status(201).json(communityResponse(community, req.user.id, true));
 };
 const getCommunities = async (req, res) => {
-  const communities = await Community.find({
-    $or: [{ isPrivate: false }, { members: req.user.id }],
-  }).sort({ createdAt: -1 });
-  res.json(communities.map((community) => communityResponse(community, req.user.id)));
+  const userId = req.user ? req.user.id : null; // null = guest
+  const filter = userId ? { $or: [{ isPrivate: { $ne: true } }, { members: userId }] } : { isPrivate: { $ne: true } };
+  const communities = await Community.find(filter).sort({ createdAt: -1 });
+  res.json(communities.map((community) => communityResponse(community, userId)));
 };
 const getCommunityByName = async (req, res) => {
   const communityName = req.params.name.trim().toLowerCase();
@@ -58,11 +59,12 @@ const getCommunityByName = async (req, res) => {
     return res.status(404).json({ message: 'Community not found.' });
   }
 
-  if (community.isPrivate && !community.members.some((member) => String(member) === String(req.user.id))) {
+  const userId = req.user ? req.user.id : null; // null = guest
+  if (community.isPrivate && !community.members.some((member) => String(member) === String(userId))) {
     return res.status(403).json({ message: 'You must join this private community to view it.' });
   }
 
-  res.json(communityResponse(community, req.user.id));
+  res.json(communityResponse(community, userId));
 };
 
 const joinCommunity = async (req, res) => {
@@ -181,6 +183,9 @@ const deleteCommunity = async (req, res) => {
   });
 
   if (!community) return res.status(404).json({ message: 'Community not found.' });
+
+  // Its posts have no community any more, so hide them from every feed
+  await Post.updateMany({ community: community._id }, { isRemoved: true });
   res.status(204).send();
 };
 

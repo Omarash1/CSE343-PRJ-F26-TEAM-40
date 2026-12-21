@@ -54,7 +54,7 @@ function uploadImage(req, res, next) {
  *   post:
  *     summary: Upload an image for an image post (returns its URL)
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     requestBody:
  *       required: true
  *       content:
@@ -80,7 +80,7 @@ router.post("/images", requireAuth, uploadImage, (req, res) => {
  *   post:
  *     summary: Create a post in a community
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     requestBody:
  *       required: true
  *       content:
@@ -232,7 +232,7 @@ router.get("/", optionalAuth, async (req, res) => {
  *   get:
  *     summary: List my saved posts (newest saved first), loaded in pages
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous page }
  *       - { in: query, name: limit, schema: { type: integer, default: 25, maximum: 100 } }
@@ -294,13 +294,14 @@ router.get("/:id", optionalAuth, async (req, res) => {
   if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
 
   // A post in a private community is only for its members
-  const community = await Community.findById(post.community).select("isPrivate members");
+  const community = await Community.findById(post.community).select("isPrivate members creator moderators");
   if (community && !canSee(community, userIdOf(req))) {
     return res.status(403).json({ message: "This post is in a private community" });
   }
 
   const withSaved = await withSavedFlags([post], userIdOf(req));
   const [item] = await addMyVotes(withSaved, userIdOf(req));
+  item.canModerate = isModeratorOf(community, userIdOf(req)); // shows "Remove post" to moderators
   res.json(item);
 });
 
@@ -310,7 +311,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
  *   patch:
  *     summary: Edit your own post (only the body of a text post, like Reddit)
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     requestBody:
@@ -358,15 +359,15 @@ router.patch("/:id", requireAuth, async (req, res) => {
  * @openapi
  * /posts/{id}:
  *   delete:
- *     summary: Delete your own post (soft delete, it shows as "[deleted]")
+ *     summary: Delete your own post (soft delete, it shows as "[deleted]"), or remove it as a moderator of its community
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     responses:
  *       200: { description: Post deleted }
  *       401: { description: Not logged in }
- *       403: { description: Not your post }
+ *       403: { description: Not your post and you are not a moderator }
  *       404: { description: Post not found }
  */
 router.delete("/:id", requireAuth, async (req, res) => {
@@ -374,7 +375,14 @@ router.delete("/:id", requireAuth, async (req, res) => {
   if (!post) return res.status(404).json({ message: "Post not found" });
 
   if (!post.author.equals(req.user.id)) {
-    return res.status(403).json({ message: "You can only delete your own posts" });
+    // Not the author: a moderator of the community can still remove it (requirement 14)
+    const community = await Community.findById(post.community).select("creator moderators");
+    if (!isModeratorOf(community, req.user.id)) {
+      return res.status(403).json({ message: "You can only delete your own posts" });
+    }
+    post.isRemoved = true;
+    await post.save();
+    return res.json({ message: "Post removed by a moderator" });
   }
 
   // Soft delete: we keep the post document so its comments (Member 3) still
@@ -394,7 +402,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
  *   post:
  *     summary: Save a post
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     responses:
@@ -424,7 +432,7 @@ router.post("/:id/save", requireAuth, async (req, res) => {
  *   delete:
  *     summary: Unsave a post
  *     tags: [Posts]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     responses:
@@ -462,6 +470,13 @@ function userIdOf(req) {
 // Private communities (Member 4) are only visible to their members
 function isMemberOf(community, userId) {
   return Boolean(userId) && (community.members || []).some((id) => id.equals(userId));
+}
+
+// The creator and the moderators of a community can remove posts in it
+function isModeratorOf(community, userId) {
+  if (!community || !userId) return false;
+  if (community.creator && community.creator.equals(userId)) return true;
+  return (community.moderators || []).some((id) => id.equals(userId));
 }
 
 function canSee(community, userId) {

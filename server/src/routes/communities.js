@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
 const {
   createCommunity,
   getCommunities,
@@ -15,7 +15,8 @@ const { requireCommunityModerator } = require('../middleware/communityModeration
 
 const router = express.Router();
 
-router.use(requireAuth);
+// Anyone can look at communities (GET). Creating, joining and editing need a login.
+router.use((req, res, next) => (req.method === 'GET' ? optionalAuth(req, res, next) : requireAuth(req, res, next)));
 
 /**
  * @openapi
@@ -23,7 +24,7 @@ router.use(requireAuth);
  *   get:
  *     summary: List public communities and private communities the user joined
  *     tags: [Communities]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     responses:
  *       200: { description: Communities returned }
  */
@@ -35,7 +36,7 @@ router.get('/', getCommunities);
  *   post:
  *     summary: Create a community
  *     tags: [Communities]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     requestBody:
  *       required: true
  *       content:
@@ -58,7 +59,7 @@ router.post('/', createCommunity);
  *   get:
  *     summary: Get a community
  *     tags: [Communities]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -76,7 +77,7 @@ router.get('/:name', getCommunityByName);
  *   post:
  *     summary: Join a community
  *     tags: [Communities]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -93,7 +94,7 @@ router.post('/:name/join', joinCommunity);
  *   delete:
  *     summary: Leave a community
  *     tags: [Communities]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -110,7 +111,7 @@ router.delete('/:name/join', leaveCommunity);
  *   post:
  *     summary: Add a moderator (creator only)
  *     tags: [Moderation]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -137,7 +138,7 @@ router.post('/:name/moderators', addModerator);
  *   delete:
  *     summary: Remove a moderator (creator only)
  *     tags: [Moderation]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -159,7 +160,7 @@ router.delete('/:name/moderators/:userId', removeModerator);
  *   patch:
  *     summary: Edit a community (moderator only)
  *     tags: [Moderation]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -177,7 +178,7 @@ router.patch('/:name', requireCommunityModerator, updateCommunity);
  *   delete:
  *     summary: Delete a community (moderator only)
  *     tags: [Moderation]
- *     security: [{ fakeUser: [] }]
+ *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name

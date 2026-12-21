@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api.js";
 import PostList from "../components/PostList.jsx";
 import { PlusIcon } from "../components/Icons.jsx";
 
-function CommunityPage() {
+function CommunityPage({ user }) {
   const { name } = useParams();
+  const navigate = useNavigate();
   const [community, setCommunity] = useState(null);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
@@ -14,6 +15,7 @@ function CommunityPage() {
   const [moderatorId, setModeratorId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     setError("");
@@ -21,12 +23,18 @@ function CommunityPage() {
   }, [name]);
 
   async function toggleMembership() {
+    if (!user) return navigate("/login"); // guests log in first
     setActionLoading(true);
+    setActionError("");
     const path = `/communities/${name}/join`;
-    const next = community.isMember
-      ? await api(path, { method: "DELETE" })
-      : await api(path, { method: "POST" });
-    setCommunity(next);
+    try {
+      const next = community.isMember
+        ? await api(path, { method: "DELETE" })
+        : await api(path, { method: "POST" });
+      setCommunity(next);
+    } catch (err) {
+      setActionError(err.message);
+    }
     setActionLoading(false);
   }
 
@@ -78,9 +86,10 @@ function CommunityPage() {
       <div className="community-title-row">
         <div><p className="eyebrow">r/{community.name}</p><h1>{community.name}</h1><p className="muted">{community.description || "A new community on reddit."}</p></div>
         <div className="community-actions">
-          <button disabled={actionLoading} className={community.isMember ? "" : "primary"} onClick={toggleMembership}>{actionLoading ? "Working..." : community.isMember ? "Leave" : "Join"}</button>
+          {!community.isCreator && <button disabled={actionLoading} className={community.isMember ? "" : "primary"} onClick={toggleMembership}>{actionLoading ? "Working..." : community.isMember ? "Leave" : "Join"}</button>}
           {community.isModerator && <><button onClick={startEditing}>Edit</button><button className="danger-button" onClick={deleteCurrentCommunity}>Delete</button></>}
         </div>
+        {actionError && <p className="error">{actionError}</p>}
       </div>
       {editing && <form className="card edit-community" onSubmit={saveChanges}>
         <h2>Edit community</h2>
