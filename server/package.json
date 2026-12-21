@@ -6,7 +6,8 @@
   "scripts": {
   "start": "node src/server.js",
   "dev": "node --watch-path=src src/server.js",
-  "seed": "node src/seed/seedPosts.js"
+  "seed": "node src/seed/seedPosts.js",
+  "test:votes": "node --test test/votes.test.js"
 },
   "license": "ISC",
   "dependencies": {

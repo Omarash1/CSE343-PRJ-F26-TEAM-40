@@ -10,6 +10,7 @@ const Community = require("../models/Community");
 const { requireAuth } = require("../middleware/auth");
 const { hotScore } = require("../utils/hot");
 const { encodeCursor, decodeCursor } = require("../utils/cursor");
+const { addMyVotes } = require("../services/votes"); // Member 3: adds myVote to each post
 
 const router = express.Router();
 
@@ -221,7 +222,8 @@ router.get("/", optionalAuth, async (req, res) => {
   const last = items[items.length - 1];
   const nextCursor = hasMore ? encodeCursor(last[field], last._id) : null;
 
-  res.json({ items: await withSavedFlags(items, userId), nextCursor });
+  const withSaved = await withSavedFlags(items, userId);
+  res.json({ items: await addMyVotes(withSaved, userId), nextCursor });
 });
 
 /**
@@ -269,7 +271,7 @@ router.get("/saved", requireAuth, async (req, res) => {
   const posts = page.map((s) => s.post).filter((p) => p && !p.isRemoved);
   const items = posts.map((p) => ({ ...p.toObject(), isSaved: true }));
 
-  res.json({ items, nextCursor });
+  res.json({ items: await addMyVotes(items, req.user.id), nextCursor });
 });
 
 /**
@@ -297,7 +299,8 @@ router.get("/:id", optionalAuth, async (req, res) => {
     return res.status(403).json({ message: "This post is in a private community" });
   }
 
-  const [item] = await withSavedFlags([post], userIdOf(req));
+  const withSaved = await withSavedFlags([post], userIdOf(req));
+  const [item] = await addMyVotes(withSaved, userIdOf(req));
   res.json(item);
 });
 
