@@ -7,6 +7,73 @@ const { createNotification } = require("../services/notifications");
 
 const router = express.Router();
 
+/**
+ * @openapi
+ * /chat:
+ *   get:
+ *     tags: [Chat]
+ *     summary: List my conversations
+ *     description: One row per person I have chatted with, with the last message, newest conversation first.
+ *     parameters:
+ *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
+ *     responses:
+ *       200:
+ *         description: My conversations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 conversations:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       userId: { type: string }
+ *                       username: { type: string }
+ *                       displayName: { type: string }
+ *                       lastMessage: { $ref: '#/components/schemas/Message' }
+ *       401: { description: Not logged in or invalid user }
+ */
+router.get("/", requireAuth, async (req, res) => {
+  const me = req.user.id;
+  if (!mongoose.isObjectIdOrHexString(me)) {
+    return res.status(401).json({ message: "Invalid user" });
+  }
+  const meId = new mongoose.Types.ObjectId(me);
+
+  // newest message of each conversation I am part of
+  const last = await Message.aggregate([
+    { $match: { $or: [{ sender: meId }, { recipient: meId }] } },
+    { $sort: { _id: -1 } },
+    { $group: { _id: "$conversationKey", message: { $first: "$$ROOT" } } },
+    { $sort: { "message._id": -1 } },
+    { $limit: 50 },
+  ]);
+
+  // look up the other person's name (never email or password)
+  const otherIds = last.map((c) =>
+    c.message.sender.equals(meId) ? c.message.recipient : c.message.sender
+  );
+  const users = await mongoose.connection.db
+    .collection("users")
+    .find({ _id: { $in: otherIds } }, { projection: { username: 1, displayName: 1 } })
+    .toArray();
+  const byId = new Map(users.map((u) => [u._id.toString(), u]));
+
+  const conversations = last.map((c, i) => {
+    const other = byId.get(otherIds[i].toString());
+    return {
+      userId: otherIds[i].toString(),
+      username: other?.username || "unknown",
+      displayName: other?.displayName || "",
+      lastMessage: toDto(c.message),
+    };
+  });
+
+  res.json({ conversations });
+});
+
 // GET /api/chat/:userId?before=<message id>&limit=30  (conversation history)
 /**
  * @openapi

@@ -71,6 +71,9 @@ export default function SearchResults() {
               {item.title}
             </Link>
             <p>{item.content}</p>
+            {item.type === "user" && (
+              <Link to={`/chat/${item.id}?name=${encodeURIComponent(item.name)}`}>Message</Link>
+            )}
           </li>
         ))}
       </ul>
