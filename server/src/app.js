@@ -15,7 +15,7 @@ const commentRoutes = require("./routes/comments");
 const searchRoutes = require("./routes/search");
 const summaryRoutes = require("./routes/summary");
 const chatRoutes = require("./routes/chat");
-
+const notificationRoutes = require("./routes/notifications");
 const app = express();
 
 
@@ -41,6 +41,7 @@ app.use("/api/communities", communityRoutes);    // Member 4
 app.use("/api/search", searchRoutes);            // Member 5
 app.use("/api/summary", summaryRoutes);          // Member 5
 app.use("/api/chat", chatRoutes);                // Member 5
+app.use("/api/notifications", notificationRoutes); // Member 5
 
 
 app.use((req, res) => {

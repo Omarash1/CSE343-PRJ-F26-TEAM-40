@@ -67,10 +67,13 @@ export default function SearchResults() {
       <ul className="search-results__list">
         {data.results.map((item) => (
           <li key={`${item.type}-${item.id}`} className="search-results__item">
-            <Link to={item.type === "community" ? `/r/${item.name}` : `/u/${item.name}`}>
+            <Link to={item.type === "community" ? `/r/${item.name}` : `/user/${item.name}`}>
               {item.title}
             </Link>
             <p>{item.content}</p>
+            {item.type === "user" && (
+              <Link to={`/chat/${item.id}?name=${encodeURIComponent(item.name)}`}>Message</Link>
+            )}
           </li>
         ))}
       </ul>

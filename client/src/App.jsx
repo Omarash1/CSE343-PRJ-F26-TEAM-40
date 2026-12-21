@@ -6,6 +6,8 @@ import { Routes, Route } from "react-router";
 import Header from "./components/Header.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import SearchResults from "./pages/SearchResults.jsx";
+import ChatPage from "./pages/ChatPage.jsx";
+import ChatList from "./pages/ChatList.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import CreatePostPage from "./pages/CreatePostPage.jsx";
@@ -40,6 +42,8 @@ function App() {
             <Route path="/r/:name/submit" element={<CreatePostPage />} />
             <Route path="/r/:name/comments/:postId" element={<PostPage />} />
             <Route path="/saved" element={<SavedPostsPage />} />
+            <Route path="/chat" element={<ChatList />} />
+            <Route path="/chat/:userId" element={<ChatPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

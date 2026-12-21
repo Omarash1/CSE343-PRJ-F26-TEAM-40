@@ -2,10 +2,11 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Summary = require("../models/Summary");
 const { generateSummary } = require("../services/ai");
+const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
 
-const MIN_LENGTH = 5;
+const MIN_LENGTH = 5; // testing value, change back to 50 before the final demo
 const MAX_LENGTH = 8000;
 /**
  * @openapi
@@ -13,8 +14,9 @@ const MAX_LENGTH = 8000;
  *   post:
  *     tags: [AI]
  *     summary: Summarize a post with AI
- *     description: Returns a short AI summary of the post. The first request calls the AI and saves the summary, and later requests return the saved one without calling the AI.
+ *     description: Returns a short AI summary of the post. You must be logged in. The first request calls the AI and saves the summary; later requests return the saved one, unless the post was edited since, in which case a fresh summary is made.
  *     parameters:
+ *       - { in: header, name: x-user-id, required: true, schema: { type: string }, description: Temporary login until real auth is merged }
  *       - in: path
  *         name: postId
  *         required: true
@@ -42,6 +44,8 @@ const MAX_LENGTH = 8000;
  *                 cached: { type: boolean, example: false }
  *       400:
  *         description: Invalid post id, or the post has too little text
+ *       401:
+ *         description: Not logged in
  *       404:
  *         description: Post not found, deleted or removed
  *       502:
@@ -51,7 +55,7 @@ const MAX_LENGTH = 8000;
  *       504:
  *         description: The AI service did not respond
  */
-router.post("/:postId", async (req, res) => {
+router.post("/:postId", requireAuth, async (req, res) => {
   const { postId } = req.params;
 
   if (!mongoose.isValidObjectId(postId)) {
@@ -63,11 +67,22 @@ router.post("/:postId", async (req, res) => {
     .collection("posts")
     .findOne(
       { _id: id },
-      { projection: { title: 1, body: 1, isDeleted: 1, isRemoved: 1 } }
+      { projection: { title: 1, body: 1, isDeleted: 1, isRemoved: 1, updatedAt: 1, community: 1 } }
     );
 
   if (!post || post.isDeleted || post.isRemoved) {
     return res.status(404).json({ message: "Post not found" });
+  }
+
+  // Private community: only members may see (and summarize) its posts
+  if (post.community) {
+    const community = await mongoose.connection.db
+      .collection("communities")
+      .findOne({ _id: post.community }, { projection: { isPrivate: 1, members: 1 } });
+    const isMember = (community?.members || []).some((m) => m.toString() === req.user.id);
+    if (community?.isPrivate && !isMember) {
+      return res.status(404).json({ message: "Post not found" });
+    }
   }
 
   const text = (post.body || "").trim();
@@ -75,16 +90,32 @@ router.post("/:postId", async (req, res) => {
     return res.status(400).json({ message: "This post has too little text to summarize" });
   }
 
+  // updatedAt of the post when the saved summary was made (changes when the post is edited)
+  const version = post.updatedAt ? new Date(post.updatedAt) : null;
   const existing = await Summary.findOne({ post: id });
-  if (existing) {
+  const isFresh =
+    existing &&
+    existing.sourceUpdatedAt &&
+    version &&
+    existing.sourceUpdatedAt.getTime() === version.getTime();
+  if (isFresh) {
     return res.json({ summary: existing.summary, cached: true });
   }
 
   const input = (post.title + "\n\n" + text).slice(0, MAX_LENGTH);
   const summary = await generateSummary(input);
 
+  if (existing) {
+    // the post was edited (or the old summary has no version): replace it
+    existing.summary = summary;
+    existing.aiModel = process.env.AI_MODEL;
+    existing.sourceUpdatedAt = version;
+    await existing.save();
+    return res.status(201).json({ summary, cached: false });
+  }
+
   try {
-    await Summary.create({ post: id, summary, aiModel: process.env.AI_MODEL });
+    await Summary.create({ post: id, summary, aiModel: process.env.AI_MODEL, sourceUpdatedAt: version });
   } catch (err) {
     if (err.code === 11000) {
       const winner = await Summary.findOne({ post: id });

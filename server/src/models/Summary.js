@@ -10,6 +10,7 @@ const summarySchema = new mongoose.Schema(
     },
     summary: { type: String, required: true },
     aiModel: { type: String },
+    sourceUpdatedAt: { type: Date }, // post.updatedAt when this summary was made
   },
   { timestamps: true }
 );
