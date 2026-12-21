@@ -1,5 +1,5 @@
 const express = require("express");
-const { viewProfile, editProfile, uploadAvatar, removeAvatar } = require("../controllers/userController");
+const { viewProfile, viewComments, editProfile, uploadAvatar, removeAvatar } = require("../controllers/userController");
 const { requireAuth } = require("../middleware/auth");
 const { uploadImage } = require("../middleware/upload");
 
@@ -22,6 +22,23 @@ const router = express.Router();
  *       404: { description: User not found }
  */
 router.get("/:username", viewProfile);
+
+/**
+ * @openapi
+ * /users/{username}/comments:
+ *   get:
+ *     summary: Get a user's newest 50 comments (private communities are left out)
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: username
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: The comments, each with its post title and community name }
+ *       404: { description: User not found }
+ */
+router.get("/:username/comments", viewComments);
 
 
 /**
