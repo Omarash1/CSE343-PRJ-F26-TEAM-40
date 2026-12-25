@@ -67,7 +67,7 @@ router.get("/posts/:postId/comments", async (req, res) => {
  *     responses:
  *       201: { description: The new comment }
  *       200: { description: Same requestId sent again - the comment that was already saved }
- *       400: { description: Empty comment, or the parent comment can't be replied to }
+ *       400: { description: "Empty comment, or the parent comment can't be replied to" }
  *       401: { description: Not logged in }
  *       403: { description: Post in a private community you haven't joined }
  *       404: { description: Post not found }

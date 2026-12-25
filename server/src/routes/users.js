@@ -35,7 +35,7 @@ router.get("/:username", viewProfile);
  *         required: true
  *         schema: { type: string }
  *     responses:
- *       200: { description: The comments, each with its post title and community name }
+ *       200: { description: "The comments, each with its post title and community name" }
  *       404: { description: User not found }
  */
 router.get("/:username/comments", viewComments);
@@ -81,7 +81,7 @@ router.put("/me", requireAuth, editProfile);
  *               avatar: { type: string, format: binary }
  *     responses:
  *       200: { description: The updated profile }
- *       400: { description: No image, wrong type, or too big }
+ *       400: { description: "No image, wrong type, or too big" }
  *       401: { description: Not logged in }
  */
 router.post("/me/avatar", requireAuth, uploadImage, uploadAvatar);

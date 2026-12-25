@@ -38,7 +38,7 @@ const router = express.Router();
  *               properties:
  *                 score: { type: integer, example: 42 }
  *                 myVote: { type: integer, example: 1 }
- *       400: { description: value is not 1, -1 or 0 }
+ *       400: { description: "value is not 1, -1 or 0" }
  *       401: { description: Not logged in }
  *       403: { description: "The post is in a private community you haven't joined" }
  *       404: { description: Post not found }

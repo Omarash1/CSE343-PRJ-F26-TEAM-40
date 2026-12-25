@@ -132,7 +132,7 @@ router.get("/", requireAuth, async (req, res) => {
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Message' }
- *       400: { description: Invalid user id, empty text or text too long }
+ *       400: { description: "Invalid user id, empty text or text too long" }
  *       401: { description: Not logged in }
  *       404: { description: Receiver does not exist }
  */

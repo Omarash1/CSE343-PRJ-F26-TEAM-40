@@ -56,7 +56,7 @@ function uploadImage(req, res, next) {
  *               image: { type: string, format: binary }
  *     responses:
  *       201: { description: "{ imageUrl } - use it as imageUrl when creating the post" }
- *       400: { description: No image, not an image, or larger than 5 MB }
+ *       400: { description: "No image, not an image, or larger than 5 MB" }
  *       401: { description: Not logged in }
  */
 router.post("/images", requireAuth, uploadImage, async (req, res) => {

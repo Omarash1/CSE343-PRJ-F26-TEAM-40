@@ -85,7 +85,8 @@ erDiagram
         ObjectId post FK "Post"
         ObjectId author FK "User"
         ObjectId parent FK "Comment, null = top-level"
-        string body
+        string body "max 10000"
+        string requestId "stops duplicate comments"
         boolean isDeleted "shows [deleted]"
         boolean isRemoved "shows [removed]"
         date editedAt
@@ -137,6 +138,7 @@ Every collection also has `createdAt` and `updatedAt` (Mongoose `timestamps`).
 | savedposts | `{ user: 1, post: 1 }` unique | A post is saved once per user |
 | votes | `{ user: 1, post: 1 }` unique | One vote per user per post, even under concurrent requests |
 | comments | `{ post: 1, createdAt: 1 }` | Load a post's whole thread with one query |
+| comments | `{ author: 1, requestId: 1 }` unique, partial | A double click does not save the comment twice |
 | summaries | `post` unique | One cached summary per post |
 | messages | `{ conversationKey: 1, _id: -1 }` | Load a conversation, newest first |
 | notifications | `{ recipient: 1, _id: -1 }`, `{ recipient: 1, read: 1 }` | My newest notifications, and the unread count |

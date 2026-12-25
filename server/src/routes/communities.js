@@ -52,6 +52,8 @@ router.get('/', getCommunities);
  *               isPrivate: { type: boolean }
  *     responses:
  *       201: { description: Community created }
+ *       400: { description: Missing name or name already taken }
+ *       401: { description: Not logged in }
  */
 router.post('/', createCommunity);
 
@@ -67,8 +69,8 @@ router.post('/', createCommunity);
  *         required: true
  *         schema: { type: string }
  *     responses:
- *       200: { description: Community returned }
- *       403: { description: Private community access denied }
+ *       200: { description: The community. canViewContent is false for a private one you have not joined }
+ *       404: { description: Community not found }
  */
 router.get('/:name', getCommunityByName);
 
@@ -86,6 +88,9 @@ router.get('/:name', getCommunityByName);
  *         schema: { type: string }
  *     responses:
  *       200: { description: Community joined }
+ *       401: { description: Not logged in }
+ *       403: { description: Private community (send a join request) }
+ *       404: { description: Community not found }
  */
 router.post('/:name/join', joinCommunity);
 
@@ -103,6 +108,9 @@ router.post('/:name/join', joinCommunity);
  *         schema: { type: string }
  *     responses:
  *       200: { description: Community left }
+ *       400: { description: The creator cannot leave }
+ *       401: { description: Not logged in }
+ *       404: { description: Community not found }
  */
 router.delete('/:name/join', leaveCommunity);
 
@@ -116,8 +124,11 @@ router.delete('/:name/join', leaveCommunity);
  *     parameters:
  *       - { in: path, name: name, required: true, schema: { type: string } }
  *     responses:
+ *       200: { description: Your request is already pending }
  *       201: { description: Join request created }
  *       400: { description: Public community or already a member }
+ *       401: { description: Not logged in }
+ *       404: { description: Community not found }
  */
 router.post('/:name/join-request', requestToJoin);
 
@@ -132,6 +143,9 @@ router.post('/:name/join-request', requestToJoin);
  *       - { in: path, name: name, required: true, schema: { type: string } }
  *     responses:
  *       200: { description: Pending requests returned }
+ *       401: { description: Not logged in }
+ *       403: { description: Moderator permission required }
+ *       404: { description: Community not found }
  */
 router.get('/:name/join-requests', requireCommunityModerator, getJoinRequests);
 
@@ -156,6 +170,11 @@ router.get('/:name/join-requests', requireCommunityModerator, getJoinRequests);
  *               status: { type: string, enum: [approved, rejected] }
  *     responses:
  *       200: { description: Join request reviewed }
+ *       400: { description: Status is not approved or rejected }
+ *       401: { description: Not logged in }
+ *       403: { description: Moderator permission required }
+ *       404: { description: Community or pending request not found }
+ *       409: { description: Already reviewed }
  */
 router.patch('/:name/join-requests/:userId', requireCommunityModerator, reviewJoinRequest);
 
@@ -182,7 +201,10 @@ router.patch('/:name/join-requests/:userId', requireCommunityModerator, reviewJo
  *               userId: { type: string, description: A username or a user id }
  *     responses:
  *       200: { description: Moderator added }
+ *       400: { description: Not a member or already a moderator }
+ *       401: { description: Not logged in }
  *       403: { description: Creator permission required }
+ *       404: { description: Community or user not found }
  */
 router.post('/:name/moderators', addModerator);
 
@@ -204,7 +226,9 @@ router.post('/:name/moderators', addModerator);
  *         schema: { type: string }
  *     responses:
  *       200: { description: Moderator removed }
+ *       401: { description: Not logged in }
  *       403: { description: Creator permission required }
+ *       404: { description: Community not found }
  */
 router.delete('/:name/moderators/:userId', removeModerator);
 
@@ -220,9 +244,22 @@ router.delete('/:name/moderators/:userId', removeModerator);
  *         name: name
  *         required: true
  *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               description: { type: string }
+ *               isPrivate: { type: boolean }
  *     responses:
  *       200: { description: Community updated }
+ *       400: { description: No fields or name already taken }
+ *       401: { description: Not logged in }
  *       403: { description: Moderator permission required }
+ *       404: { description: Community not found }
  */
 router.patch('/:name', requireCommunityModerator, updateCommunity);
 
@@ -240,7 +277,9 @@ router.patch('/:name', requireCommunityModerator, updateCommunity);
  *         schema: { type: string }
  *     responses:
  *       204: { description: Community deleted }
+ *       401: { description: Not logged in }
  *       403: { description: Moderator permission required }
+ *       404: { description: Community not found }
  */
 router.delete('/:name', requireCommunityModerator, deleteCommunity);
 

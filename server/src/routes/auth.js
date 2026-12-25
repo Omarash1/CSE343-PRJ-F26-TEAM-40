@@ -30,7 +30,7 @@ const loginLimiter = rateLimit({
  *               email: { type: string, example: omar@test.com }
  *               password: { type: string, minLength: 8, example: secret123 }
  *     responses:
- *       201: { description: Account created, cookies set }
+ *       201: { description: "Account created, cookies set" }
  *       400: { description: Missing or invalid fields }
  *       409: { description: Username or email already taken }
  */
@@ -53,7 +53,7 @@ router.post("/register", register);
  *               emailOrUsername: { type: string, example: omar_test }
  *               password: { type: string, example: secret123 }
  *     responses:
- *       200: { description: Logged in, cookies set }
+ *       200: { description: "Logged in, cookies set" }
  *       400: { description: Missing fields }
  *       401: { description: Wrong email/username or password }
  *       429: { description: Too many login attempts }
@@ -91,7 +91,7 @@ router.post("/google", googleLogin);
  *     security: [{ cookieAuth: [] }]
  *     responses:
  *       200: { description: The logged-in user }
- *       401: { description: Not logged in, or token invalid/expired }
+ *       401: { description: "Not logged in, or token invalid/expired" }
  */
 router.get("/me", requireAuth, getMe);
 
@@ -103,7 +103,7 @@ router.get("/me", requireAuth, getMe);
  *     tags: [Auth]
  *     responses:
  *       200: { description: New cookies set }
- *       401: { description: Missing, invalid, expired or already-used refresh token }
+ *       401: { description: "Missing, invalid, expired or already-used refresh token" }
  */
 
 /**
