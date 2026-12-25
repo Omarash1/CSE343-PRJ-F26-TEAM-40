@@ -14,7 +14,7 @@ docs/     Database schema diagram and other documentation
 
 ## Run it locally
 
-You need Node.js 20+ and the team's MongoDB Atlas connection string.
+You need Node.js 22.12+ and the team's MongoDB Atlas connection string.
 
 **Server**
 ```bash
