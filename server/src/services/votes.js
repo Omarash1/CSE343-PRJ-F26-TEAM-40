@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Vote = require("../models/Vote");
 const Post = require("../models/Post");
+const Community = require("../models/Community");
 const { hotScore } = require("../utils/hot");
 
 function fail(message, status) {
@@ -21,6 +22,12 @@ async function castVote(userId, postId, value) {
     await session.withTransaction(async () => {
       const post = await Post.findById(postId).session(session);
       if (!post || post.isDeleted || post.isRemoved) throw fail("Post not found", 404);
+
+      // only members can vote in a private community
+      const community = await Community.findById(post.community).session(session);
+      if (community && community.isPrivate && !community.members.some((member) => member.equals(userId))) {
+        throw fail("This post is in a private community", 403);
+      }
 
       const oldVote = await Vote.findOne({ user: userId, post: postId }).session(session);
       const oldValue = oldVote ? oldVote.value : 0;

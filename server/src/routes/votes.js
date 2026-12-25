@@ -40,6 +40,7 @@ const router = express.Router();
  *                 myVote: { type: integer, example: 1 }
  *       400: { description: value is not 1, -1 or 0 }
  *       401: { description: Not logged in }
+ *       403: { description: "The post is in a private community you haven't joined" }
  *       404: { description: Post not found }
  */
 router.put("/posts/:id/vote", requireAuth, async (req, res) => {
