@@ -3,6 +3,10 @@
 All collections in MongoDB Atlas and how they link. GitHub draws the diagram from the code below.
 Each member's detailed notes: [Posts (Member 2)](schema-posts.md), [Votes and comments (Member 3)](schema-votes-comments.md).
 
+![Database schema diagram](schema.png)
+
+The same diagram with every field:
+
 ```mermaid
 erDiagram
     USER ||--o{ COMMUNITY : "creates (creator)"
