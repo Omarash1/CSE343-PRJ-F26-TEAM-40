@@ -11,7 +11,7 @@ const options = {
       version: "1.0.0",
       description: "CSE343 Fall 26 - Team 40",
     },
-    servers: [{ url: "http://localhost:5000/api" }],
+    servers: [{ url: "/api" }],
     components: {
       securitySchemes: {
         // Real login: the access token is sent automatically in an httpOnly cookie

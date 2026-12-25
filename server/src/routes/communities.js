@@ -27,7 +27,6 @@ router.use((req, res, next) => (req.method === 'GET' ? optionalAuth(req, res, ne
  *   get:
  *     summary: List all communities (private ones too, without their posts)
  *     tags: [Communities]
- *     security: [{ cookieAuth: [] }]
  *     responses:
  *       200: { description: Communities returned }
  */
@@ -62,7 +61,6 @@ router.post('/', createCommunity);
  *   get:
  *     summary: Get a community
  *     tags: [Communities]
- *     security: [{ cookieAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: name
@@ -115,6 +113,8 @@ router.delete('/:name/join', leaveCommunity);
  *     summary: Request to join a private community
  *     tags: [Communities]
  *     security: [{ cookieAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: name, required: true, schema: { type: string } }
  *     responses:
  *       201: { description: Join request created }
  *       400: { description: Public community or already a member }
@@ -128,6 +128,8 @@ router.post('/:name/join-request', requestToJoin);
  *     summary: List pending join requests (moderator only)
  *     tags: [Moderation]
  *     security: [{ cookieAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: name, required: true, schema: { type: string } }
  *     responses:
  *       200: { description: Pending requests returned }
  */
@@ -140,6 +142,18 @@ router.get('/:name/join-requests', requireCommunityModerator, getJoinRequests);
  *     summary: Approve or reject a join request (moderator only)
  *     tags: [Moderation]
  *     security: [{ cookieAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: name, required: true, schema: { type: string } }
+ *       - { in: path, name: userId, required: true, schema: { type: string } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [status]
+ *             properties:
+ *               status: { type: string, enum: [approved, rejected] }
  *     responses:
  *       200: { description: Join request reviewed }
  */
